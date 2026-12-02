@@ -1,5 +1,18 @@
+use crossterm::event;
+use crossterm::terminal;
 use std::env;
 use std::fs;
+use std::io;
+
+fn read_event() -> io::Result<event::Event> {
+  terminal::enable_raw_mode()?;
+
+  let result = event::read();
+
+  terminal::disable_raw_mode()?;
+
+  result
+}
 
 fn main() {
   let filename = match env::args().nth(1) {
@@ -19,4 +32,14 @@ fn main() {
   };
 
   print!("{content}");
+
+  let input = match read_event() {
+    Ok(event) => event,
+    Err(error) => {
+      eprintln!("Error: Failed to read event: {error}");
+      std::process::exit(1);
+    }
+  };
+
+  println!("{input:?}");
 }

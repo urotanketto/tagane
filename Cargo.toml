@@ -7,3 +7,4 @@ license = "MIT"
 repository = "https://github.com/urotanketto/tagane"
 
 [dependencies]
+crossterm = "0.29.0"
