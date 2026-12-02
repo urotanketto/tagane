@@ -33,13 +33,20 @@ fn main() {
 
   print!("{content}");
 
-  let input = match read_event() {
-    Ok(event) => event,
-    Err(error) => {
-      eprintln!("Error: Failed to read event: {error}");
-      std::process::exit(1);
-    }
-  };
+  loop {
+    let input = match read_event() {
+      Ok(event) => event,
+      Err(error) => {
+        eprintln!("Error: Failed to read event: {error}");
+        std::process::exit(1);
+      }
+    };
 
-  println!("{input:?}");
+    if let event::Event::Key(key) = input {
+      if key.code == event::KeyCode::Char('q') {
+        break;
+      }
+      println!("{key:?}");
+    }
+  }
 }
