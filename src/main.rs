@@ -1,4 +1,5 @@
 use crossterm::event;
+use crossterm::execute;
 use crossterm::terminal;
 use std::env;
 use std::fs;
@@ -20,9 +21,30 @@ impl Drop for RawModeGuard {
   }
 }
 
-fn run() -> io::Result<()> {
+struct AlternateScreenGuard;
+
+impl AlternateScreenGuard {
+  fn new() -> io::Result<Self> {
+    execute!(io::stdout(), terminal::EnterAlternateScreen)?;
+    Ok(Self)
+  }
+}
+
+impl Drop for AlternateScreenGuard {
+  fn drop(&mut self) {
+    let _ = execute!(io::stdout(), terminal::LeaveAlternateScreen);
+  }
+}
+
+fn run(content: &str) -> io::Result<()> {
   let _raw_mode = RawModeGuard::new()?;
+  let _alternate_screen = AlternateScreenGuard::new()?;
   let mut stdout = io::stdout();
+
+  write!(stdout, "Welcome to Tagane!\r\n")?;
+  write!(stdout, "Loaded {} bytes.\r\n", content.len())?;
+  write!(stdout, "Press q to quit.\r\n")?;
+  stdout.flush()?;
 
   loop {
     let input = event::read()?;
@@ -56,13 +78,7 @@ fn main() {
     }
   };
 
-  print!("{content}");
-  if let Err(error) = io::stdout().flush() {
-    eprintln!("Error: Failed to flush stdout: {error}");
-    std::process::exit(1);
-  }
-
-  if let Err(error) = run() {
+  if let Err(error) = run(&content) {
     eprintln!("Error: {error}");
     std::process::exit(1);
   }
