@@ -1,5 +1,7 @@
+use crossterm::cursor;
 use crossterm::event;
 use crossterm::execute;
+use crossterm::queue;
 use crossterm::terminal;
 use std::env;
 use std::fs;
@@ -36,25 +38,48 @@ impl Drop for AlternateScreenGuard {
   }
 }
 
+fn render(stdout: &mut io::Stdout, content: &str) -> io::Result<()> {
+  let (columns, rows) = terminal::size()?;
+
+  queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
+
+  for (row, line) in content.lines().take(rows as usize).enumerate() {
+    let visible: String = line
+      .chars()
+      .take(columns as usize)
+      .map(|c| {
+        if c.is_ascii_graphic() || c == ' ' {
+          c
+        } else {
+          '?'
+        }
+      })
+      .collect();
+    queue!(stdout, cursor::MoveTo(0, row as u16))?;
+    write!(stdout, "{visible}")?;
+  }
+
+  queue!(stdout, cursor::MoveTo(0, 0))?;
+
+  stdout.flush()?;
+
+  Ok(())
+}
+
 fn run(content: &str) -> io::Result<()> {
   let _raw_mode = RawModeGuard::new()?;
   let _alternate_screen = AlternateScreenGuard::new()?;
   let mut stdout = io::stdout();
 
-  write!(stdout, "Welcome to Tagane!\r\n")?;
-  write!(stdout, "Loaded {} bytes.\r\n", content.len())?;
-  write!(stdout, "Press q to quit.\r\n")?;
-  stdout.flush()?;
+  render(&mut stdout, content)?;
 
   loop {
     let input = event::read()?;
 
-    if let event::Event::Key(key) = input {
-      if key.code == event::KeyCode::Char('q') {
-        break;
-      }
-      write!(stdout, "{key:?}\r\n")?;
-      stdout.flush()?;
+    if let event::Event::Key(key) = input
+      && key.code == event::KeyCode::Char('q')
+    {
+      break;
     }
   }
 
