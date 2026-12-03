@@ -38,12 +38,28 @@ impl Drop for AlternateScreenGuard {
   }
 }
 
-fn render(stdout: &mut io::Stdout, content: &str) -> io::Result<()> {
+struct Editor {
+  content: String,
+  cursor_x: usize,
+  cursor_y: usize,
+}
+
+impl Editor {
+  fn new(content: String) -> Self {
+    Self {
+      content,
+      cursor_x: 0,
+      cursor_y: 0,
+    }
+  }
+}
+
+fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
   let (columns, rows) = terminal::size()?;
 
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
-  for (row, line) in content.lines().take(rows as usize).enumerate() {
+  for (row, line) in editor.content.lines().take(rows as usize).enumerate() {
     let visible: String = line
       .chars()
       .take(columns as usize)
@@ -59,19 +75,22 @@ fn render(stdout: &mut io::Stdout, content: &str) -> io::Result<()> {
     write!(stdout, "{visible}")?;
   }
 
-  queue!(stdout, cursor::MoveTo(0, 0))?;
+  queue!(
+    stdout,
+    cursor::MoveTo(editor.cursor_x as u16, editor.cursor_y as u16)
+  )?;
 
   stdout.flush()?;
 
   Ok(())
 }
 
-fn run(content: &str) -> io::Result<()> {
+fn run(editor: &Editor) -> io::Result<()> {
   let _raw_mode = RawModeGuard::new()?;
   let _alternate_screen = AlternateScreenGuard::new()?;
   let mut stdout = io::stdout();
 
-  render(&mut stdout, content)?;
+  render(&mut stdout, editor)?;
 
   loop {
     let input = event::read()?;
@@ -81,7 +100,7 @@ fn run(content: &str) -> io::Result<()> {
         break;
       }
       event::Event::Resize(_, _) => {
-        render(&mut stdout, content)?;
+        render(&mut stdout, editor)?;
       }
       _ => {}
     }
@@ -107,7 +126,9 @@ fn main() {
     }
   };
 
-  if let Err(error) = run(&content) {
+  let editor = Editor::new(content);
+
+  if let Err(error) = run(&editor) {
     eprintln!("Error: {error}");
     std::process::exit(1);
   }
