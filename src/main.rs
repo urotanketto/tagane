@@ -3,15 +3,40 @@ use crossterm::terminal;
 use std::env;
 use std::fs;
 use std::io;
+use std::io::Write;
 
-fn read_event() -> io::Result<event::Event> {
-  terminal::enable_raw_mode()?;
+struct RawModeGuard;
 
-  let result = event::read();
+impl RawModeGuard {
+  fn new() -> io::Result<Self> {
+    terminal::enable_raw_mode()?;
+    Ok(Self)
+  }
+}
 
-  terminal::disable_raw_mode()?;
+impl Drop for RawModeGuard {
+  fn drop(&mut self) {
+    let _ = terminal::disable_raw_mode();
+  }
+}
 
-  result
+fn run() -> io::Result<()> {
+  let _raw_mode = RawModeGuard::new()?;
+  let mut stdout = io::stdout();
+
+  loop {
+    let input = event::read()?;
+
+    if let event::Event::Key(key) = input {
+      if key.code == event::KeyCode::Char('q') {
+        break;
+      }
+      write!(stdout, "{key:?}\r\n")?;
+      stdout.flush()?;
+    }
+  }
+
+  Ok(())
 }
 
 fn main() {
@@ -32,21 +57,13 @@ fn main() {
   };
 
   print!("{content}");
+  if let Err(error) = io::stdout().flush() {
+    eprintln!("Error: Failed to flush stdout: {error}");
+    std::process::exit(1);
+  }
 
-  loop {
-    let input = match read_event() {
-      Ok(event) => event,
-      Err(error) => {
-        eprintln!("Error: Failed to read event: {error}");
-        std::process::exit(1);
-      }
-    };
-
-    if let event::Event::Key(key) = input {
-      if key.code == event::KeyCode::Char('q') {
-        break;
-      }
-      println!("{key:?}");
-    }
+  if let Err(error) = run() {
+    eprintln!("Error: {error}");
+    std::process::exit(1);
   }
 }
