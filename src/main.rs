@@ -76,10 +76,14 @@ fn run(content: &str) -> io::Result<()> {
   loop {
     let input = event::read()?;
 
-    if let event::Event::Key(key) = input
-      && key.code == event::KeyCode::Char('q')
-    {
-      break;
+    match input {
+      event::Event::Key(key) if key.code == event::KeyCode::Char('q') => {
+        break;
+      }
+      event::Event::Resize(_, _) => {
+        render(&mut stdout, content)?;
+      }
+      _ => {}
     }
   }
 
