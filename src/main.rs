@@ -133,3 +133,17 @@ fn main() {
     std::process::exit(1);
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::Editor;
+
+  #[test]
+  fn editor_initial_state() {
+    let editor = Editor::new(String::from("Hello"));
+
+    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.cursor_x, 0);
+    assert_eq!(editor.cursor_y, 0);
+  }
+}
