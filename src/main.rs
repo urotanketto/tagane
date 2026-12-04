@@ -52,6 +52,18 @@ impl Editor {
       cursor_y: 0,
     }
   }
+
+  fn move_right(&mut self) {
+    let Some(line) = self.content.lines().nth(self.cursor_y) else {
+      return;
+    };
+
+    let max_x = line.chars().count().saturating_sub(1);
+
+    if self.cursor_x < max_x {
+      self.cursor_x += 1;
+    }
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -85,7 +97,7 @@ fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
   Ok(())
 }
 
-fn run(editor: &Editor) -> io::Result<()> {
+fn run(editor: &mut Editor) -> io::Result<()> {
   let _raw_mode = RawModeGuard::new()?;
   let _alternate_screen = AlternateScreenGuard::new()?;
   let mut stdout = io::stdout();
@@ -98,6 +110,10 @@ fn run(editor: &Editor) -> io::Result<()> {
     match input {
       event::Event::Key(key) if key.code == event::KeyCode::Char('q') => {
         break;
+      }
+      event::Event::Key(key) if key.code == event::KeyCode::Char('l') => {
+        editor.move_right();
+        render(&mut stdout, editor)?;
       }
       event::Event::Resize(_, _) => {
         render(&mut stdout, editor)?;
@@ -126,9 +142,9 @@ fn main() {
     }
   };
 
-  let editor = Editor::new(content);
+  let mut editor = Editor::new(content);
 
-  if let Err(error) = run(&editor) {
+  if let Err(error) = run(&mut editor) {
     eprintln!("Error: {error}");
     std::process::exit(1);
   }
@@ -145,5 +161,74 @@ mod tests {
     assert_eq!(editor.content, "Hello");
     assert_eq!(editor.cursor_x, 0);
     assert_eq!(editor.cursor_y, 0);
+  }
+
+  #[test]
+  fn move_cursor_right() {
+    let mut editor = Editor::new(String::from("Hello"));
+
+    editor.move_right();
+
+    assert_eq!(editor.cursor_x, 1);
+    assert_eq!(editor.cursor_y, 0);
+    assert_eq!(editor.content, "Hello");
+  }
+
+  #[test]
+  fn move_cursor_right_at_end_of_line() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 4;
+
+    editor.move_right();
+
+    assert_eq!(editor.cursor_x, 4);
+  }
+
+  #[test]
+  fn move_cursor_right_on_single_character_line() {
+    let mut editor = Editor::new(String::from("a"));
+
+    editor.move_right();
+
+    assert_eq!(editor.cursor_x, 0);
+  }
+
+  #[test]
+  fn move_cursor_right_on_empty_line() {
+    let mut editor = Editor::new(String::from("\nHello"));
+
+    editor.move_right();
+
+    assert_eq!(editor.cursor_x, 0);
+  }
+
+  #[test]
+  fn move_cursor_right_in_empty_file() {
+    let mut editor = Editor::new(String::from(""));
+
+    editor.move_right();
+
+    assert_eq!(editor.cursor_x, 0);
+  }
+
+  #[test]
+  fn move_cursor_right_within_current_line() {
+    let mut editor = Editor::new(String::from("a\nHello"));
+    editor.cursor_y = 1;
+
+    editor.move_right();
+
+    assert_eq!((editor.cursor_x, editor.cursor_y), (1, 1));
+  }
+
+  #[test]
+  fn move_cursor_right_respects_current_line_boundary() {
+    let mut editor = Editor::new(String::from("Hello\nab"));
+    editor.cursor_y = 1;
+    editor.cursor_x = 1;
+
+    editor.move_right();
+
+    assert_eq!((editor.cursor_x, editor.cursor_y), (1, 1));
   }
 }
