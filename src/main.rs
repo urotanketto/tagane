@@ -64,6 +64,12 @@ impl Editor {
       self.cursor_x += 1;
     }
   }
+
+  fn move_left(&mut self) {
+    if 0 < self.cursor_x {
+      self.cursor_x -= 1;
+    }
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -113,6 +119,10 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('l') => {
         editor.move_right();
+        render(&mut stdout, editor)?;
+      }
+      event::Event::Key(key) if key.code == event::KeyCode::Char('h') => {
+        editor.move_left();
         render(&mut stdout, editor)?;
       }
       event::Event::Resize(_, _) => {
@@ -230,5 +240,36 @@ mod tests {
     editor.move_right();
 
     assert_eq!((editor.cursor_x, editor.cursor_y), (1, 1));
+  }
+
+  #[test]
+  fn move_cursor_left() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 3;
+
+    editor.move_left();
+
+    assert_eq!((editor.cursor_x, editor.cursor_y), (2, 0));
+    assert_eq!(editor.content, "Hello");
+  }
+
+  #[test]
+  fn move_cursor_left_to_start_of_line() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 1;
+
+    editor.move_left();
+
+    assert_eq!((editor.cursor_x, editor.cursor_y), (0, 0));
+  }
+
+  #[test]
+  fn move_cursor_left_at_start_of_line() {
+    let mut editor = Editor::new(String::from("Hello\nWorld"));
+    editor.cursor_y = 1;
+
+    editor.move_left();
+
+    assert_eq!((editor.cursor_x, editor.cursor_y), (0, 1));
   }
 }
