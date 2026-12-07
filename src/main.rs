@@ -42,6 +42,7 @@ struct Editor {
   content: String,
   cursor_x: usize,
   cursor_y: usize,
+  preferred_column: usize,
 }
 
 impl Editor {
@@ -50,6 +51,7 @@ impl Editor {
       content,
       cursor_x: 0,
       cursor_y: 0,
+      preferred_column: 0,
     }
   }
 
@@ -62,12 +64,14 @@ impl Editor {
 
     if self.cursor_x < max_x {
       self.cursor_x += 1;
+      self.preferred_column = self.cursor_x;
     }
   }
 
   fn move_left(&mut self) {
     if 0 < self.cursor_x {
       self.cursor_x -= 1;
+      self.preferred_column = self.cursor_x;
     }
   }
 }
@@ -171,6 +175,7 @@ mod tests {
     assert_eq!(editor.content, "Hello");
     assert_eq!(editor.cursor_x, 0);
     assert_eq!(editor.cursor_y, 0);
+    assert_eq!(editor.preferred_column, 0);
   }
 
   #[test]
@@ -188,6 +193,7 @@ mod tests {
   fn move_cursor_right_at_end_of_line() {
     let mut editor = Editor::new(String::from("Hello"));
     editor.cursor_x = 4;
+    editor.preferred_column = 4;
 
     editor.move_right();
 
@@ -236,6 +242,7 @@ mod tests {
     let mut editor = Editor::new(String::from("Hello\nab"));
     editor.cursor_y = 1;
     editor.cursor_x = 1;
+    editor.preferred_column = 1;
 
     editor.move_right();
 
@@ -243,9 +250,39 @@ mod tests {
   }
 
   #[test]
+  fn move_cursor_right_updates_preferred_column() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 2;
+    editor.preferred_column = 2;
+
+    editor.move_right();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (3, 0, 3)
+    );
+  }
+
+  #[test]
+  fn move_cursor_right_preserves_preferred_column_at_end_of_line() {
+    let mut editor = Editor::new(String::from("Hello, Tagane!\nabc\n\nHello, Tagane!"));
+    editor.cursor_x = 2;
+    editor.cursor_y = 1;
+    editor.preferred_column = 7;
+
+    editor.move_right();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (2, 1, 7)
+    );
+  }
+
+  #[test]
   fn move_cursor_left() {
     let mut editor = Editor::new(String::from("Hello"));
     editor.cursor_x = 3;
+    editor.preferred_column = 3;
 
     editor.move_left();
 
@@ -257,6 +294,7 @@ mod tests {
   fn move_cursor_left_to_start_of_line() {
     let mut editor = Editor::new(String::from("Hello"));
     editor.cursor_x = 1;
+    editor.preferred_column = 1;
 
     editor.move_left();
 
@@ -271,5 +309,35 @@ mod tests {
     editor.move_left();
 
     assert_eq!((editor.cursor_x, editor.cursor_y), (0, 1));
+  }
+
+  #[test]
+  fn move_cursor_left_updates_preferred_column() {
+    let mut editor = Editor::new(String::from("Hello, Tagane!\nabc"));
+    editor.cursor_x = 2;
+    editor.cursor_y = 1;
+    editor.preferred_column = 7;
+
+    editor.move_left();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (1, 1, 1)
+    );
+  }
+
+  #[test]
+  fn move_cursor_left_preserves_preferred_column_at_start_of_line() {
+    let mut editor = Editor::new(String::from("Hello, Tagane!\n\nHello, Tagane!"));
+    editor.cursor_x = 0;
+    editor.cursor_y = 1;
+    editor.preferred_column = 7;
+
+    editor.move_left();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (0, 1, 7)
+    );
   }
 }
