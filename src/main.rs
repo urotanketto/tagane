@@ -86,6 +86,22 @@ impl Editor {
     self.cursor_y = next_y;
     self.cursor_x = self.preferred_column.min(max_x);
   }
+
+  fn move_up(&mut self) {
+    if self.cursor_y == 0 {
+      return;
+    }
+
+    let next_y = self.cursor_y - 1;
+    let Some(line) = self.content.lines().nth(next_y) else {
+      return;
+    };
+
+    let max_x = line.chars().count().saturating_sub(1);
+
+    self.cursor_y = next_y;
+    self.cursor_x = self.preferred_column.min(max_x);
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -143,6 +159,10 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('j') => {
         editor.move_down();
+        render(&mut stdout, editor)?;
+      }
+      event::Event::Key(key) if key.code == event::KeyCode::Char('k') => {
+        editor.move_up();
         render(&mut stdout, editor)?;
       }
 
@@ -472,6 +492,93 @@ mod tests {
     assert_eq!(
       (editor.cursor_x, editor.cursor_y, editor.preferred_column),
       (4, 3, 4)
+    );
+  }
+
+  #[test]
+  fn move_cursor_up() {
+    let mut editor = Editor::new(String::from("Hello\nWorld"));
+    editor.cursor_x = 2;
+    editor.cursor_y = 1;
+    editor.preferred_column = 2;
+
+    editor.move_up();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (2, 0, 2)
+    );
+    assert_eq!(editor.content, "Hello\nWorld");
+  }
+
+  #[test]
+  fn move_cursor_up_at_first_line() {
+    let mut editor = Editor::new(String::from("ab\nHello"));
+    editor.cursor_x = 1;
+    editor.cursor_y = 0;
+    editor.preferred_column = 4;
+
+    editor.move_up();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (1, 0, 4)
+    );
+  }
+
+  #[test]
+  fn move_cursor_up_in_single_line_file() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 2;
+    editor.cursor_y = 0;
+    editor.preferred_column = 2;
+
+    editor.move_up();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (2, 0, 2)
+    );
+  }
+
+  #[test]
+  fn move_cursor_up_in_empty_file() {
+    let mut editor = Editor::new(String::from(""));
+    editor.cursor_x = 0;
+    editor.cursor_y = 0;
+    editor.preferred_column = 0;
+
+    editor.move_up();
+
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (0, 0, 0)
+    );
+  }
+
+  #[test]
+  fn move_cursor_up_restores_preferred_column() {
+    let mut editor = Editor::new(String::from("Hello\nab\n\nWorld"));
+    editor.cursor_x = 4;
+    editor.cursor_y = 3;
+    editor.preferred_column = 4;
+
+    editor.move_up();
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (0, 2, 4)
+    );
+
+    editor.move_up();
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (1, 1, 4)
+    );
+
+    editor.move_up();
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (4, 0, 4)
     );
   }
 }
