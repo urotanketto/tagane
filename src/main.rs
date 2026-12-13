@@ -75,8 +75,7 @@ impl Editor {
     }
   }
 
-  fn move_down(&mut self) {
-    let next_y = self.cursor_y + 1;
+  fn move_to_line(&mut self, next_y: usize) {
     let Some(line) = self.content.lines().nth(next_y) else {
       return;
     };
@@ -87,20 +86,19 @@ impl Editor {
     self.cursor_x = self.preferred_column.min(max_x);
   }
 
+  fn move_down(&mut self) {
+    let next_y = self.cursor_y + 1;
+
+    self.move_to_line(next_y);
+  }
+
   fn move_up(&mut self) {
     if self.cursor_y == 0 {
       return;
     }
 
     let next_y = self.cursor_y - 1;
-    let Some(line) = self.content.lines().nth(next_y) else {
-      return;
-    };
-
-    let max_x = line.chars().count().saturating_sub(1);
-
-    self.cursor_y = next_y;
-    self.cursor_x = self.preferred_column.min(max_x);
+    self.move_to_line(next_y);
   }
 }
 
