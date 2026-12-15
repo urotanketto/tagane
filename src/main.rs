@@ -55,12 +55,16 @@ impl Editor {
     }
   }
 
+  fn max_column(&self, y: usize) -> Option<usize> {
+    let line = self.content.lines().nth(y)?;
+
+    Some(line.chars().count().saturating_sub(1))
+  }
+
   fn move_right(&mut self) {
-    let Some(line) = self.content.lines().nth(self.cursor_y) else {
+    let Some(max_x) = self.max_column(self.cursor_y) else {
       return;
     };
-
-    let max_x = line.chars().count().saturating_sub(1);
 
     if self.cursor_x < max_x {
       self.cursor_x += 1;
@@ -76,11 +80,9 @@ impl Editor {
   }
 
   fn move_to_line(&mut self, next_y: usize) {
-    let Some(line) = self.content.lines().nth(next_y) else {
+    let Some(max_x) = self.max_column(next_y) else {
       return;
     };
-
-    let max_x = line.chars().count().saturating_sub(1);
 
     self.cursor_y = next_y;
     self.cursor_x = self.preferred_column.min(max_x);
