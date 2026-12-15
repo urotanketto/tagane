@@ -151,26 +151,24 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('l') => {
         editor.move_right();
-        render(&mut stdout, editor)?;
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('h') => {
         editor.move_left();
-        render(&mut stdout, editor)?;
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('j') => {
         editor.move_down();
-        render(&mut stdout, editor)?;
       }
       event::Event::Key(key) if key.code == event::KeyCode::Char('k') => {
         editor.move_up();
-        render(&mut stdout, editor)?;
       }
 
-      event::Event::Resize(_, _) => {
-        render(&mut stdout, editor)?;
+      event::Event::Resize(_, _) => {}
+      _ => {
+        continue;
       }
-      _ => {}
     }
+
+    render(&mut stdout, editor)?;
   }
 
   Ok(())
