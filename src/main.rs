@@ -104,6 +104,24 @@ impl Editor {
   }
 }
 
+struct Viewport {
+  offset_x: usize,
+  offset_y: usize,
+  width: usize,
+  height: usize,
+}
+
+impl Viewport {
+  fn new(width: usize, height: usize) -> Self {
+    Self {
+      offset_x: 0,
+      offset_y: 0,
+      width,
+      height,
+    }
+  }
+}
+
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
   let (columns, rows) = terminal::size()?;
 
@@ -201,7 +219,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::Editor;
+  use super::{Editor, Viewport};
 
   #[test]
   fn editor_initial_state() {
@@ -624,6 +642,23 @@ mod tests {
     assert_eq!(
       (editor.cursor_x, editor.cursor_y, editor.preferred_column),
       (0, 2, 0)
+    );
+  }
+
+  #[test]
+  fn viewport_initial_state() {
+    let width = 10;
+    let height = 15;
+    let viewport = Viewport::new(width, height);
+
+    assert_eq!(
+      (
+        viewport.offset_x,
+        viewport.offset_y,
+        viewport.width,
+        viewport.height
+      ),
+      (0, 0, width, height)
     );
   }
 }
