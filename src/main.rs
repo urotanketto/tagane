@@ -120,6 +120,13 @@ impl Viewport {
       height,
     }
   }
+
+  fn contains(&self, x: usize, y: usize) -> bool {
+    x >= self.offset_x
+      && y >= self.offset_y
+      && x - self.offset_x < self.width
+      && y - self.offset_y < self.height
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -660,5 +667,42 @@ mod tests {
       ),
       (0, 0, width, height)
     );
+  }
+
+  #[test]
+  fn viewport_contains_respects_boundaries() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    assert!(viewport.contains(4, 2));
+    assert!(viewport.contains(2, 1));
+    assert!(viewport.contains(6, 4));
+    assert!(!viewport.contains(1, 2));
+    assert!(!viewport.contains(7, 2));
+    assert!(!viewport.contains(4, 0));
+    assert!(!viewport.contains(4, 5));
+  }
+
+  #[test]
+  fn viewport_contains_with_zero_width() {
+    let viewport = Viewport::new(0, 4);
+
+    assert!(!viewport.contains(0, 2));
+  }
+
+  #[test]
+  fn viewport_contains_with_zero_height() {
+    let viewport = Viewport::new(5, 0);
+
+    assert!(!viewport.contains(3, 0));
+  }
+
+  #[test]
+  fn viewport_contains_near_maximum_coordinate() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = usize::MAX - 2;
+
+    assert!(viewport.contains(usize::MAX, 0));
   }
 }
