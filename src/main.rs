@@ -128,22 +128,27 @@ impl Viewport {
       && y - self.offset_y < self.height
   }
 
+  fn adjusted_offset(offset: usize, position: usize, size: usize) -> usize {
+    if size == 0 {
+      return offset;
+    }
+
+    if position < offset {
+      position
+    } else if position - offset >= size {
+      position - (size - 1)
+    } else {
+      offset
+    }
+  }
+
   fn ensure_visible(&mut self, x: usize, y: usize) {
     if self.width == 0 || self.height == 0 {
       return;
     }
 
-    if x < self.offset_x {
-      self.offset_x = x;
-    } else if x - self.offset_x >= self.width {
-      self.offset_x = x - (self.width - 1);
-    }
-
-    if y < self.offset_y {
-      self.offset_y = y;
-    } else if y - self.offset_y >= self.height {
-      self.offset_y = y - (self.height - 1);
-    }
+    self.offset_x = Self::adjusted_offset(self.offset_x, x, self.width);
+    self.offset_y = Self::adjusted_offset(self.offset_y, y, self.height);
   }
 }
 
