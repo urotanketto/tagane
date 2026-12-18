@@ -127,6 +127,24 @@ impl Viewport {
       && x - self.offset_x < self.width
       && y - self.offset_y < self.height
   }
+
+  fn ensure_visible(&mut self, x: usize, y: usize) {
+    if self.width == 0 || self.height == 0 {
+      return;
+    }
+
+    if x < self.offset_x {
+      self.offset_x = x;
+    } else if x - self.offset_x >= self.width {
+      self.offset_x = x - (self.width - 1);
+    }
+
+    if y < self.offset_y {
+      self.offset_y = y;
+    } else if y - self.offset_y >= self.height {
+      self.offset_y = y - (self.height - 1);
+    }
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -704,5 +722,109 @@ mod tests {
     viewport.offset_x = usize::MAX - 2;
 
     assert!(viewport.contains(usize::MAX, 0));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_preserves_offset_when_inside() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(4, 2);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
+    assert!(viewport.contains(4, 2));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_scrolls_left() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(1, 2);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (1, 1));
+    assert!(viewport.contains(1, 2));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_scrolls_right() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(7, 2);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (3, 1));
+    assert!(viewport.contains(7, 2));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_scrolls_up() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(4, 0);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (2, 0));
+    assert!(viewport.contains(4, 0));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_scrolls_down() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(4, 5);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (2, 2));
+    assert!(viewport.contains(4, 5));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_scrolls_both_axes() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(8, 6);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (4, 3));
+    assert!(viewport.contains(8, 6));
+    assert_eq!((viewport.width, viewport.height), (5, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_with_zero_width() {
+    let mut viewport = Viewport::new(0, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(8, 6);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
+    assert!(!viewport.contains(8, 6));
+    assert_eq!((viewport.width, viewport.height), (0, 4));
+  }
+
+  #[test]
+  fn viewport_ensure_visible_with_zero_height() {
+    let mut viewport = Viewport::new(5, 0);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    viewport.ensure_visible(8, 6);
+
+    assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
+    assert!(!viewport.contains(8, 6));
+    assert_eq!((viewport.width, viewport.height), (5, 0));
   }
 }
