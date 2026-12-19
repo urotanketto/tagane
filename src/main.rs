@@ -150,6 +150,14 @@ impl Viewport {
     self.offset_x = Self::adjusted_offset(self.offset_x, x, self.width);
     self.offset_y = Self::adjusted_offset(self.offset_y, y, self.height);
   }
+
+  fn to_screen_position(&self, x: usize, y: usize) -> Option<(usize, usize)> {
+    if !self.contains(x, y) {
+      return None;
+    }
+
+    Some((x - self.offset_x, y - self.offset_y))
+  }
 }
 
 fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
@@ -831,5 +839,42 @@ mod tests {
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
     assert!(!viewport.contains(8, 6));
     assert_eq!((viewport.width, viewport.height), (5, 0));
+  }
+
+  #[test]
+  fn viewport_to_screen_position_converts_visible_positions() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    assert_eq!(viewport.to_screen_position(4, 2), Some((2, 1)));
+    assert_eq!(viewport.to_screen_position(2, 1), Some((0, 0)));
+    assert_eq!(viewport.to_screen_position(6, 4), Some((4, 3)));
+  }
+
+  #[test]
+  fn viewport_to_screen_position_rejects_outside_positions() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.offset_x = 2;
+    viewport.offset_y = 1;
+
+    assert_eq!(viewport.to_screen_position(1, 2), None);
+    assert_eq!(viewport.to_screen_position(7, 2), None);
+    assert_eq!(viewport.to_screen_position(4, 0), None);
+    assert_eq!(viewport.to_screen_position(4, 5), None);
+  }
+
+  #[test]
+  fn viewport_to_screen_position_with_zero_width() {
+    let viewport = Viewport::new(0, 4);
+
+    assert_eq!(viewport.to_screen_position(0, 2), None);
+  }
+
+  #[test]
+  fn viewport_to_screen_position_with_zero_height() {
+    let viewport = Viewport::new(5, 0);
+
+    assert_eq!(viewport.to_screen_position(3, 0), None);
   }
 }
