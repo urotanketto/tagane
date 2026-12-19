@@ -160,15 +160,20 @@ impl Viewport {
   }
 }
 
-fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
-  let (columns, rows) = terminal::size()?;
-
+fn render(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::Result<()> {
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
-  for (row, line) in editor.content.lines().take(rows as usize).enumerate() {
+  for (row, line) in editor
+    .content
+    .lines()
+    .skip(viewport.offset_y)
+    .take(viewport.height)
+    .enumerate()
+  {
     let visible: String = line
       .chars()
-      .take(columns as usize)
+      .skip(viewport.offset_x)
+      .take(viewport.width)
       .map(|c| {
         if c.is_ascii_graphic() || c == ' ' {
           c
@@ -181,10 +186,10 @@ fn render(stdout: &mut io::Stdout, editor: &Editor) -> io::Result<()> {
     write!(stdout, "{visible}")?;
   }
 
-  queue!(
-    stdout,
-    cursor::MoveTo(editor.cursor_x as u16, editor.cursor_y as u16)
-  )?;
+  if let Some((screen_x, screen_y)) = viewport.to_screen_position(editor.cursor_x, editor.cursor_y)
+  {
+    queue!(stdout, cursor::MoveTo(screen_x as u16, screen_y as u16))?;
+  }
 
   stdout.flush()?;
 
@@ -195,8 +200,11 @@ fn run(editor: &mut Editor) -> io::Result<()> {
   let _raw_mode = RawModeGuard::new()?;
   let _alternate_screen = AlternateScreenGuard::new()?;
   let mut stdout = io::stdout();
+  let (columns, rows) = terminal::size()?;
+  let mut viewport = Viewport::new(usize::from(columns), usize::from(rows));
 
-  render(&mut stdout, editor)?;
+  viewport.ensure_visible(editor.cursor_x, editor.cursor_y);
+  render(&mut stdout, editor, &viewport)?;
 
   loop {
     let input = event::read()?;
@@ -218,13 +226,17 @@ fn run(editor: &mut Editor) -> io::Result<()> {
         editor.move_up();
       }
 
-      event::Event::Resize(_, _) => {}
+      event::Event::Resize(columns, rows) => {
+        viewport.width = usize::from(columns);
+        viewport.height = usize::from(rows);
+      }
       _ => {
         continue;
       }
     }
 
-    render(&mut stdout, editor)?;
+    viewport.ensure_visible(editor.cursor_x, editor.cursor_y);
+    render(&mut stdout, editor, &viewport)?;
   }
 
   Ok(())
