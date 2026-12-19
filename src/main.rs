@@ -39,11 +39,18 @@ impl Drop for AlternateScreenGuard {
   }
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Mode {
+  Normal,
+  Insert,
+}
+
 struct Editor {
   content: String,
   cursor_x: usize,
   cursor_y: usize,
   preferred_column: usize,
+  mode: Mode,
 }
 
 impl Editor {
@@ -53,6 +60,7 @@ impl Editor {
       cursor_x: 0,
       cursor_y: 0,
       preferred_column: 0,
+      mode: Mode::Normal,
     }
   }
 
@@ -102,6 +110,14 @@ impl Editor {
 
     let next_y = self.cursor_y - 1;
     self.move_to_line(next_y);
+  }
+
+  fn enter_insert_mode(&mut self) {
+    self.mode = Mode::Insert;
+  }
+
+  fn enter_normal_mode(&mut self) {
+    self.mode = Mode::Normal;
   }
 }
 
@@ -272,7 +288,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::{Editor, Viewport};
+  use super::{Editor, Mode, Viewport};
 
   #[test]
   fn editor_initial_state() {
@@ -282,6 +298,26 @@ mod tests {
     assert_eq!(editor.cursor_x, 0);
     assert_eq!(editor.cursor_y, 0);
     assert_eq!(editor.preferred_column, 0);
+    assert_eq!(editor.mode, Mode::Normal);
+  }
+
+  #[test]
+  fn enter_insert_mode() {
+    let mut editor = Editor::new(String::from("Hello"));
+
+    editor.enter_insert_mode();
+
+    assert_eq!(editor.mode, Mode::Insert);
+  }
+
+  #[test]
+  fn enter_normal_mode() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.mode = Mode::Insert;
+
+    editor.enter_normal_mode();
+
+    assert_eq!(editor.mode, Mode::Normal);
   }
 
   #[test]
