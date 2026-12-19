@@ -1,3 +1,4 @@
+use crossterm::SynchronizedUpdate;
 use crossterm::cursor;
 use crossterm::event;
 use crossterm::execute;
@@ -160,7 +161,7 @@ impl Viewport {
   }
 }
 
-fn render(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::Result<()> {
+fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::Result<()> {
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
   for (row, line) in editor
@@ -191,9 +192,11 @@ fn render(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::
     queue!(stdout, cursor::MoveTo(screen_x as u16, screen_y as u16))?;
   }
 
-  stdout.flush()?;
-
   Ok(())
+}
+
+fn render(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::Result<()> {
+  stdout.sync_update(|stdout| draw_frame(stdout, editor, viewport))?
 }
 
 fn run(editor: &mut Editor) -> io::Result<()> {
