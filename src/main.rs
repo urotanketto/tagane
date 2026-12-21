@@ -45,6 +45,29 @@ enum Mode {
   Insert,
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Command {
+  MoveLeft,
+  MoveRight,
+  MoveUp,
+  MoveDown,
+  EnterInsertMode,
+  EnterNormalMode,
+  Quit,
+}
+
+fn normal_command(key: event::KeyCode) -> Option<Command> {
+  match key {
+    event::KeyCode::Char('h') => Some(Command::MoveLeft),
+    event::KeyCode::Char('j') => Some(Command::MoveDown),
+    event::KeyCode::Char('k') => Some(Command::MoveUp),
+    event::KeyCode::Char('l') => Some(Command::MoveRight),
+    event::KeyCode::Char('i') => Some(Command::EnterInsertMode),
+    event::KeyCode::Char('q') => Some(Command::Quit),
+    _ => None,
+  }
+}
+
 struct Editor {
   content: String,
   cursor_x: usize,
@@ -288,7 +311,8 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::{Editor, Mode, Viewport};
+  use super::{Command, Editor, Mode, Viewport, normal_command};
+  use crossterm::event::KeyCode;
 
   #[test]
   fn editor_initial_state() {
@@ -927,5 +951,36 @@ mod tests {
     let viewport = Viewport::new(5, 0);
 
     assert_eq!(viewport.to_screen_position(3, 0), None);
+  }
+
+  #[test]
+  fn normal_command_maps_movement_keys() {
+    assert_eq!(normal_command(KeyCode::Char('h')), Some(Command::MoveLeft));
+    assert_eq!(normal_command(KeyCode::Char('j')), Some(Command::MoveDown));
+    assert_eq!(normal_command(KeyCode::Char('k')), Some(Command::MoveUp));
+    assert_eq!(normal_command(KeyCode::Char('l')), Some(Command::MoveRight));
+  }
+
+  #[test]
+  fn normal_command_maps_i_to_enter_insert_mode() {
+    assert_eq!(
+      normal_command(KeyCode::Char('i')),
+      Some(Command::EnterInsertMode)
+    );
+  }
+
+  #[test]
+  fn normal_command_maps_q_to_quit() {
+    assert_eq!(normal_command(KeyCode::Char('q')), Some(Command::Quit));
+  }
+
+  #[test]
+  fn normal_command_ignores_escape() {
+    assert_eq!(normal_command(KeyCode::Esc), None);
+  }
+
+  #[test]
+  fn normal_command_ignores_unbound_keys() {
+    assert_eq!(normal_command(KeyCode::Char('b')), None);
   }
 }
