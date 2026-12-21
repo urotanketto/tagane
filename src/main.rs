@@ -53,6 +53,7 @@ enum Command {
   MoveDown,
   EnterInsertMode,
   EnterNormalMode,
+  InsertChar(char),
   Quit,
 }
 
@@ -64,6 +65,14 @@ fn normal_command(key: event::KeyCode) -> Option<Command> {
     event::KeyCode::Char('l') => Some(Command::MoveRight),
     event::KeyCode::Char('i') => Some(Command::EnterInsertMode),
     event::KeyCode::Char('q') => Some(Command::Quit),
+    _ => None,
+  }
+}
+
+fn insert_command(key: event::KeyCode) -> Option<Command> {
+  match key {
+    event::KeyCode::Esc => Some(Command::EnterNormalMode),
+    event::KeyCode::Char(c) => Some(Command::InsertChar(c)),
     _ => None,
   }
 }
@@ -311,7 +320,7 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::{Command, Editor, Mode, Viewport, normal_command};
+  use super::{Command, Editor, Mode, Viewport, insert_command, normal_command};
   use crossterm::event::KeyCode;
 
   #[test]
@@ -982,5 +991,37 @@ mod tests {
   #[test]
   fn normal_command_ignores_unbound_keys() {
     assert_eq!(normal_command(KeyCode::Char('b')), None);
+  }
+
+  #[test]
+  fn insert_command_maps_escape_to_enter_normal_mode() {
+    assert_eq!(insert_command(KeyCode::Esc), Some(Command::EnterNormalMode));
+  }
+
+  #[test]
+  fn insert_command_maps_characters_to_insert_char() {
+    for c in ['a', 'A', '1', ' ', '鑽'] {
+      assert_eq!(
+        insert_command(KeyCode::Char(c)),
+        Some(Command::InsertChar(c))
+      );
+    }
+  }
+
+  #[test]
+  fn insert_command_treats_normal_mode_keys_as_text() {
+    for c in ['h', 'j', 'k', 'l', 'i', 'q'] {
+      assert_eq!(
+        insert_command(KeyCode::Char(c)),
+        Some(Command::InsertChar(c))
+      );
+    }
+  }
+
+  #[test]
+  fn insert_command_ignores_unsupported_keys() {
+    assert_eq!(insert_command(KeyCode::Enter), None);
+    assert_eq!(insert_command(KeyCode::Backspace), None);
+    assert_eq!(insert_command(KeyCode::Left), None);
   }
 }
