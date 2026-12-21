@@ -8,6 +8,7 @@ use std::env;
 use std::fs;
 use std::io;
 use std::io::Write;
+use std::ops::ControlFlow;
 
 struct RawModeGuard;
 
@@ -75,6 +76,20 @@ fn insert_command(key: event::KeyCode) -> Option<Command> {
     event::KeyCode::Char(c) => Some(Command::InsertChar(c)),
     _ => None,
   }
+}
+
+fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
+  match command {
+    Command::Quit => return ControlFlow::Break(()),
+    Command::MoveLeft => editor.move_left(),
+    Command::MoveRight => editor.move_right(),
+    Command::MoveUp => editor.move_up(),
+    Command::MoveDown => editor.move_down(),
+    Command::EnterInsertMode => editor.enter_insert_mode(),
+    Command::EnterNormalMode => editor.enter_normal_mode(),
+    Command::InsertChar(_) => {}
+  };
+  ControlFlow::Continue(())
 }
 
 struct Editor {
@@ -320,8 +335,9 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::{Command, Editor, Mode, Viewport, insert_command, normal_command};
+  use super::{Command, Editor, Mode, Viewport, execute_command, insert_command, normal_command};
   use crossterm::event::KeyCode;
+  use std::ops::ControlFlow;
 
   #[test]
   fn editor_initial_state() {
@@ -1023,5 +1039,86 @@ mod tests {
     assert_eq!(insert_command(KeyCode::Enter), None);
     assert_eq!(insert_command(KeyCode::Backspace), None);
     assert_eq!(insert_command(KeyCode::Left), None);
+  }
+
+  #[test]
+  fn execute_command_moves_cursor_right() {
+    let mut editor = Editor::new(String::from("Hello"));
+
+    let result = execute_command(&mut editor, Command::MoveRight);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!((editor.cursor_x, editor.cursor_y), (1, 0));
+  }
+
+  #[test]
+  fn execute_command_moves_cursor_left() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 2;
+    editor.preferred_column = 2;
+
+    let result = execute_command(&mut editor, Command::MoveLeft);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!((editor.cursor_x, editor.cursor_y), (1, 0));
+  }
+
+  #[test]
+  fn execute_command_moves_cursor_up() {
+    let mut editor = Editor::new(String::from("Hello\nWorld"));
+    editor.cursor_y = 1;
+
+    let result = execute_command(&mut editor, Command::MoveUp);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!((editor.cursor_x, editor.cursor_y), (0, 0));
+  }
+
+  #[test]
+  fn execute_command_moves_cursor_down() {
+    let mut editor = Editor::new(String::from("Hello\nWorld"));
+
+    let result = execute_command(&mut editor, Command::MoveDown);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!((editor.cursor_x, editor.cursor_y), (0, 1));
+  }
+
+  #[test]
+  fn execute_command_enters_insert_mode() {
+    let mut editor = Editor::new(String::from("Hello"));
+
+    let result = execute_command(&mut editor, Command::EnterInsertMode);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!(editor.mode, Mode::Insert);
+  }
+
+  #[test]
+  fn execute_command_enters_normal_mode() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.mode = Mode::Insert;
+
+    let result = execute_command(&mut editor, Command::EnterNormalMode);
+
+    assert_eq!(result, ControlFlow::Continue(()));
+    assert_eq!(editor.mode, Mode::Normal);
+  }
+
+  #[test]
+  fn execute_command_requests_quit() {
+    let mut editor = Editor::new(String::from("Hello"));
+    editor.cursor_x = 2;
+    editor.preferred_column = 2;
+
+    let result = execute_command(&mut editor, Command::Quit);
+
+    assert_eq!(result, ControlFlow::Break(()));
+    assert_eq!(
+      (editor.cursor_x, editor.cursor_y, editor.preferred_column),
+      (2, 0, 2)
+    );
+    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.mode, Mode::Normal);
   }
 }
