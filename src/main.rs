@@ -276,20 +276,21 @@ fn run(editor: &mut Editor) -> io::Result<()> {
     let input = event::read()?;
 
     match input {
-      event::Event::Key(key) if key.code == event::KeyCode::Char('q') => {
-        break;
-      }
-      event::Event::Key(key) if key.code == event::KeyCode::Char('l') => {
-        editor.move_right();
-      }
-      event::Event::Key(key) if key.code == event::KeyCode::Char('h') => {
-        editor.move_left();
-      }
-      event::Event::Key(key) if key.code == event::KeyCode::Char('j') => {
-        editor.move_down();
-      }
-      event::Event::Key(key) if key.code == event::KeyCode::Char('k') => {
-        editor.move_up();
+      event::Event::Key(key) => {
+        let command = match editor.mode {
+          Mode::Normal => normal_command(key.code),
+          Mode::Insert => insert_command(key.code),
+        };
+
+        let Some(command) = command else {
+          continue;
+        };
+
+        let result = execute_command(editor, command);
+
+        if let ControlFlow::Break(()) = result {
+          break;
+        }
       }
 
       event::Event::Resize(columns, rows) => {
