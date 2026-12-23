@@ -185,6 +185,19 @@ impl Viewport {
     }
   }
 
+  fn offset(&self) -> (usize, usize) {
+    (self.offset_x, self.offset_y)
+  }
+
+  fn size(&self) -> (usize, usize) {
+    (self.width, self.height)
+  }
+
+  fn resize(&mut self, width: usize, height: usize) {
+    self.width = width;
+    self.height = height;
+  }
+
   fn contains(&self, x: usize, y: usize) -> bool {
     x >= self.offset_x
       && y >= self.offset_y
@@ -225,19 +238,22 @@ impl Viewport {
 }
 
 fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> io::Result<()> {
+  let (offset_x, offset_y) = viewport.offset();
+  let (width, height) = viewport.size();
+
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
   for (row, line) in editor
     .content
     .lines()
-    .skip(viewport.offset_y)
-    .take(viewport.height)
+    .skip(offset_y)
+    .take(height)
     .enumerate()
   {
     let visible: String = line
       .chars()
-      .skip(viewport.offset_x)
-      .take(viewport.width)
+      .skip(offset_x)
+      .take(width)
       .map(|c| {
         if c.is_ascii_graphic() || c == ' ' {
           c
@@ -294,8 +310,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
 
       event::Event::Resize(columns, rows) => {
-        viewport.width = usize::from(columns);
-        viewport.height = usize::from(rows);
+        viewport.resize(usize::from(columns), usize::from(rows));
       }
       _ => {
         continue;
@@ -799,6 +814,46 @@ mod tests {
       ),
       (0, 0, width, height)
     );
+  }
+
+  #[test]
+  fn viewport_resize_updates_size() {
+    let mut viewport = Viewport::new(5, 4);
+
+    viewport.resize(8, 6);
+
+    assert_eq!(viewport.size(), (8, 6));
+  }
+
+  #[test]
+  fn viewport_resize_preserves_offset() {
+    let mut viewport = Viewport::new(5, 4);
+    viewport.ensure_visible(6, 4);
+
+    assert_eq!(viewport.offset(), (2, 1));
+
+    viewport.resize(3, 2);
+
+    assert_eq!(viewport.size(), (3, 2));
+    assert_eq!(viewport.offset(), (2, 1));
+  }
+
+  #[test]
+  fn viewport_resize_with_zero_width() {
+    let mut viewport = Viewport::new(5, 4);
+
+    viewport.resize(0, 6);
+
+    assert_eq!(viewport.size(), (0, 6));
+  }
+
+  #[test]
+  fn viewport_resize_with_zero_height() {
+    let mut viewport = Viewport::new(5, 4);
+
+    viewport.resize(8, 0);
+
+    assert_eq!(viewport.size(), (8, 0));
   }
 
   #[test]
