@@ -890,7 +890,8 @@ mod tests {
   #[test]
   fn execute_command_moves_cursor_left() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     let result = execute_command(&mut editor, Command::MoveLeft);
 
@@ -901,7 +902,7 @@ mod tests {
   #[test]
   fn execute_command_moves_cursor_up() {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
-    editor.cursor = Cursor::at(0, 1, 0);
+    editor.move_down();
 
     let result = execute_command(&mut editor, Command::MoveUp);
 
@@ -932,7 +933,7 @@ mod tests {
   #[test]
   fn execute_command_enters_normal_mode() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.mode = Mode::Insert;
+    editor.enter_insert_mode();
 
     let result = execute_command(&mut editor, Command::EnterNormalMode);
 
@@ -943,7 +944,8 @@ mod tests {
   #[test]
   fn execute_command_requests_quit() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     let result = execute_command(&mut editor, Command::Quit);
 
