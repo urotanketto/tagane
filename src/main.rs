@@ -2,7 +2,7 @@ mod viewport;
 
 use crate::viewport::Viewport;
 use crossterm::SynchronizedUpdate;
-use crossterm::cursor;
+use crossterm::cursor as terminal_cursor;
 use crossterm::event;
 use crossterm::execute;
 use crossterm::queue;
@@ -242,14 +242,17 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
         }
       })
       .collect();
-    queue!(stdout, cursor::MoveTo(0, row as u16))?;
+    queue!(stdout, terminal_cursor::MoveTo(0, row as u16))?;
     write!(stdout, "{visible}")?;
   }
 
   if let Some((screen_x, screen_y)) =
     viewport.to_screen_position(editor.cursor.x(), editor.cursor.y())
   {
-    queue!(stdout, cursor::MoveTo(screen_x as u16, screen_y as u16))?;
+    queue!(
+      stdout,
+      terminal_cursor::MoveTo(screen_x as u16, screen_y as u16)
+    )?;
   }
 
   Ok(())
