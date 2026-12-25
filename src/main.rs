@@ -97,8 +97,33 @@ fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
   ControlFlow::Continue(())
 }
 
+struct Buffer {
+  text: String,
+}
+
+impl Buffer {
+  fn new(text: String) -> Self {
+    Self { text }
+  }
+
+  fn line_char_count(&self, y: usize) -> Option<usize> {
+    let line = self.text.lines().nth(y)?;
+
+    Some(line.chars().count())
+  }
+
+  fn lines(&self) -> impl Iterator<Item = &str> {
+    self.text.lines()
+  }
+
+  #[cfg(test)]
+  fn as_str(&self) -> &str {
+    &self.text
+  }
+}
+
 struct Editor {
-  content: String,
+  buffer: Buffer,
   cursor: Cursor,
   mode: Mode,
 }
@@ -106,16 +131,16 @@ struct Editor {
 impl Editor {
   fn new(content: String) -> Self {
     Self {
-      content,
+      buffer: Buffer::new(content),
       cursor: Cursor::new(),
       mode: Mode::Normal,
     }
   }
 
   fn max_column(&self, y: usize) -> Option<usize> {
-    let line = self.content.lines().nth(y)?;
+    let count = self.buffer.line_char_count(y)?;
 
-    Some(line.chars().count().saturating_sub(1))
+    Some(count.saturating_sub(1))
   }
 
   fn move_right(&mut self) {
@@ -169,7 +194,7 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
   for (row, line) in editor
-    .content
+    .buffer
     .lines()
     .skip(offset_y)
     .take(height)
@@ -288,7 +313,7 @@ mod tests {
   fn editor_initial_state() {
     let editor = Editor::new(String::from("Hello"));
 
-    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.buffer.as_str(), "Hello");
     assert_eq!(editor.cursor.x(), 0);
     assert_eq!(editor.cursor.y(), 0);
     assert_eq!(editor.cursor.preferred_column(), 0);
@@ -322,7 +347,7 @@ mod tests {
 
     assert_eq!(editor.cursor.x(), 1);
     assert_eq!(editor.cursor.y(), 0);
-    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.buffer.as_str(), "Hello");
   }
 
   #[test]
@@ -424,7 +449,7 @@ mod tests {
     editor.move_left();
 
     assert_eq!((editor.cursor.x(), editor.cursor.y()), (2, 0));
-    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.buffer.as_str(), "Hello");
   }
 
   #[test]
@@ -496,7 +521,7 @@ mod tests {
       ),
       (2, 1, 2)
     );
-    assert_eq!(editor.content, "Hello\nWorld");
+    assert_eq!(editor.buffer.as_str(), "Hello\nWorld");
   }
 
   #[test]
@@ -635,7 +660,7 @@ mod tests {
       ),
       (2, 0, 2)
     );
-    assert_eq!(editor.content, "Hello\nWorld");
+    assert_eq!(editor.buffer.as_str(), "Hello\nWorld");
   }
 
   #[test]
@@ -942,7 +967,7 @@ mod tests {
       ),
       (2, 0, 2)
     );
-    assert_eq!(editor.content, "Hello");
+    assert_eq!(editor.buffer.as_str(), "Hello");
     assert_eq!(editor.mode, Mode::Normal);
   }
 }
