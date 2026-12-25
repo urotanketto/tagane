@@ -114,6 +114,18 @@ impl Editor {
     }
   }
 
+  fn buffer(&self) -> &Buffer {
+    &self.buffer
+  }
+
+  fn cursor(&self) -> &Cursor {
+    &self.cursor
+  }
+
+  fn mode(&self) -> Mode {
+    self.mode
+  }
+
   fn max_column(&self, y: usize) -> Option<usize> {
     let count = self.buffer.line_char_count(y)?;
 
@@ -171,7 +183,7 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
   queue!(stdout, terminal::Clear(terminal::ClearType::All))?;
 
   for (row, line) in editor
-    .buffer
+    .buffer()
     .lines()
     .skip(offset_y)
     .take(height)
@@ -194,7 +206,7 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
   }
 
   if let Some((screen_x, screen_y)) =
-    viewport.to_screen_position(editor.cursor.x(), editor.cursor.y())
+    viewport.to_screen_position(editor.cursor().x(), editor.cursor().y())
   {
     queue!(
       stdout,
@@ -216,7 +228,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
   let (columns, rows) = terminal::size()?;
   let mut viewport = Viewport::new(usize::from(columns), usize::from(rows));
 
-  viewport.ensure_visible(editor.cursor.x(), editor.cursor.y());
+  viewport.ensure_visible(editor.cursor().x(), editor.cursor().y());
   render(&mut stdout, editor, &viewport)?;
 
   loop {
@@ -224,7 +236,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
 
     match input {
       event::Event::Key(key) => {
-        let command = match editor.mode {
+        let command = match editor.mode() {
           Mode::Normal => normal_command(key.code),
           Mode::Insert => insert_command(key.code),
         };
@@ -248,7 +260,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
     }
 
-    viewport.ensure_visible(editor.cursor.x(), editor.cursor.y());
+    viewport.ensure_visible(editor.cursor().x(), editor.cursor().y());
     render(&mut stdout, editor, &viewport)?;
   }
 
@@ -872,7 +884,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveRight);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor.x(), editor.cursor.y()), (1, 0));
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 0));
   }
 
   #[test]
@@ -883,7 +895,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveLeft);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor.x(), editor.cursor.y()), (1, 0));
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 0));
   }
 
   #[test]
@@ -894,7 +906,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveUp);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor.x(), editor.cursor.y()), (0, 0));
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 0));
   }
 
   #[test]
@@ -904,7 +916,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveDown);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor.x(), editor.cursor.y()), (0, 1));
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
   }
 
   #[test]
@@ -914,7 +926,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::EnterInsertMode);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!(editor.mode, Mode::Insert);
+    assert_eq!(editor.mode(), Mode::Insert);
   }
 
   #[test]
@@ -925,7 +937,7 @@ mod tests {
     let result = execute_command(&mut editor, Command::EnterNormalMode);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!(editor.mode, Mode::Normal);
+    assert_eq!(editor.mode(), Mode::Normal);
   }
 
   #[test]
@@ -938,13 +950,13 @@ mod tests {
     assert_eq!(result, ControlFlow::Break(()));
     assert_eq!(
       (
-        editor.cursor.x(),
-        editor.cursor.y(),
-        editor.cursor.preferred_column()
+        editor.cursor().x(),
+        editor.cursor().y(),
+        editor.cursor().preferred_column()
       ),
       (2, 0, 2)
     );
-    assert_eq!(editor.buffer.as_str(), "Hello");
-    assert_eq!(editor.mode, Mode::Normal);
+    assert_eq!(editor.buffer().as_str(), "Hello");
+    assert_eq!(editor.mode(), Mode::Normal);
   }
 }
