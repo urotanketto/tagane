@@ -109,6 +109,25 @@ impl Cursor {
       preferred_column: 0,
     }
   }
+
+  fn move_right(&mut self, max_x: usize) {
+    if self.x < max_x {
+      self.x += 1;
+      self.preferred_column = self.x;
+    }
+  }
+
+  fn move_left(&mut self) {
+    if self.x > 0 {
+      self.x -= 1;
+      self.preferred_column = self.x;
+    }
+  }
+
+  fn move_to_line(&mut self, next_y: usize, max_x: usize) {
+    self.y = next_y;
+    self.x = self.preferred_column.min(max_x);
+  }
 }
 
 struct Editor {
@@ -137,17 +156,11 @@ impl Editor {
       return;
     };
 
-    if self.cursor.x < max_x {
-      self.cursor.x += 1;
-      self.cursor.preferred_column = self.cursor.x;
-    }
+    self.cursor.move_right(max_x);
   }
 
   fn move_left(&mut self) {
-    if 0 < self.cursor.x {
-      self.cursor.x -= 1;
-      self.cursor.preferred_column = self.cursor.x;
-    }
+    self.cursor.move_left();
   }
 
   fn move_to_line(&mut self, next_y: usize) {
@@ -155,8 +168,7 @@ impl Editor {
       return;
     };
 
-    self.cursor.y = next_y;
-    self.cursor.x = self.cursor.preferred_column.min(max_x);
+    self.cursor.move_to_line(next_y, max_x);
   }
 
   fn move_down(&mut self) {
