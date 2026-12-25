@@ -1,6 +1,8 @@
+mod buffer;
 mod cursor;
 mod viewport;
 
+use crate::buffer::Buffer;
 use crate::cursor::Cursor;
 use crate::viewport::Viewport;
 use crossterm::SynchronizedUpdate;
@@ -95,31 +97,6 @@ fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
     Command::InsertChar(_) => {}
   };
   ControlFlow::Continue(())
-}
-
-struct Buffer {
-  text: String,
-}
-
-impl Buffer {
-  fn new(text: String) -> Self {
-    Self { text }
-  }
-
-  fn line_char_count(&self, y: usize) -> Option<usize> {
-    let line = self.text.lines().nth(y)?;
-
-    Some(line.chars().count())
-  }
-
-  fn lines(&self) -> impl Iterator<Item = &str> {
-    self.text.lines()
-  }
-
-  #[cfg(test)]
-  fn as_str(&self) -> &str {
-    &self.text
-  }
 }
 
 struct Editor {
