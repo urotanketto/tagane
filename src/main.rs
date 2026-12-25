@@ -1,5 +1,7 @@
+mod cursor;
 mod viewport;
 
+use crate::cursor::Cursor;
 use crate::viewport::Viewport;
 use crossterm::SynchronizedUpdate;
 use crossterm::cursor as terminal_cursor;
@@ -93,63 +95,6 @@ fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
     Command::InsertChar(_) => {}
   };
   ControlFlow::Continue(())
-}
-
-struct Cursor {
-  x: usize,
-  y: usize,
-  preferred_column: usize,
-}
-
-impl Cursor {
-  fn new() -> Self {
-    Self {
-      x: 0,
-      y: 0,
-      preferred_column: 0,
-    }
-  }
-
-  #[cfg(test)]
-  fn at(x: usize, y: usize, preferred_column: usize) -> Self {
-    Self {
-      x,
-      y,
-      preferred_column,
-    }
-  }
-
-  fn x(&self) -> usize {
-    self.x
-  }
-
-  fn y(&self) -> usize {
-    self.y
-  }
-
-  #[cfg(test)]
-  fn preferred_column(&self) -> usize {
-    self.preferred_column
-  }
-
-  fn move_right(&mut self, max_x: usize) {
-    if self.x < max_x {
-      self.x += 1;
-      self.preferred_column = self.x;
-    }
-  }
-
-  fn move_left(&mut self) {
-    if self.x > 0 {
-      self.x -= 1;
-      self.preferred_column = self.x;
-    }
-  }
-
-  fn move_to_line(&mut self, next_y: usize, max_x: usize) {
-    self.y = next_y;
-    self.x = self.preferred_column.min(max_x);
-  }
 }
 
 struct Editor {
