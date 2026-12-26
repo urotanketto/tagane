@@ -54,3 +54,94 @@ impl Cursor {
     self.x = self.preferred_column.min(max_x);
   }
 }
+
+#[cfg(test)]
+mod tests {
+  use super::Cursor;
+
+  #[test]
+  fn cursor_initial_state() {
+    let cursor = Cursor::new();
+
+    assert_eq!(cursor.x(), 0);
+    assert_eq!(cursor.y(), 0);
+    assert_eq!(cursor.preferred_column(), 0);
+  }
+
+  #[test]
+  fn move_right_updates_position_and_preferred_column() {
+    let mut cursor = Cursor::at(2, 1, 2);
+
+    cursor.move_right(3);
+
+    assert_eq!(cursor.x(), 3);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 3);
+  }
+
+  #[test]
+  fn move_right_preserves_state_at_max_column() {
+    let mut cursor = Cursor::at(2, 1, 7);
+
+    cursor.move_right(2);
+
+    assert_eq!(cursor.x(), 2);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 7);
+  }
+
+  #[test]
+  fn move_left_updates_position_and_preferred_column() {
+    let mut cursor = Cursor::at(2, 1, 7);
+
+    cursor.move_left();
+
+    assert_eq!(cursor.x(), 1);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 1);
+  }
+
+  #[test]
+  fn move_left_preserves_state_at_start_of_line() {
+    let mut cursor = Cursor::at(0, 1, 7);
+
+    cursor.move_left();
+
+    assert_eq!(cursor.x(), 0);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 7);
+  }
+
+  #[test]
+  fn move_to_line_preserves_preferred_column() {
+    let mut cursor = Cursor::at(3, 0, 3);
+
+    cursor.move_to_line(1, 5);
+
+    assert_eq!(cursor.x(), 3);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 3);
+  }
+
+  #[test]
+  fn move_to_line_clamps_to_max_column() {
+    let mut cursor = Cursor::at(4, 0, 4);
+
+    cursor.move_to_line(1, 1);
+
+    assert_eq!(cursor.x(), 1);
+    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.preferred_column(), 4);
+  }
+
+  #[test]
+  fn move_to_line_restores_preferred_column() {
+    let mut cursor = Cursor::at(1, 1, 4);
+
+    cursor.move_to_line(2, 6);
+
+    assert_eq!(cursor.x(), 4);
+    assert_eq!(cursor.y(), 2);
+    assert_eq!(cursor.preferred_column(), 4);
+  }
+}
