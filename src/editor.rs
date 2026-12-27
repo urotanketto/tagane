@@ -87,7 +87,6 @@ impl Editor {
 #[cfg(test)]
 mod tests {
   use super::{Editor, Mode};
-  use crate::cursor::Cursor;
 
   #[test]
   fn editor_initial_state() {
@@ -112,7 +111,8 @@ mod tests {
   #[test]
   fn enter_normal_mode() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.mode = Mode::Insert;
+    editor.enter_insert_mode();
+    assert_eq!(editor.mode(), Mode::Insert);
 
     editor.enter_normal_mode();
 
@@ -133,7 +133,10 @@ mod tests {
   #[test]
   fn move_cursor_right_at_end_of_line() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(4, 0, 4);
+    for _ in 0..4 {
+      editor.move_right();
+    }
+    assert_eq!(editor.cursor().x(), 4);
 
     editor.move_right();
 
@@ -170,7 +173,7 @@ mod tests {
   #[test]
   fn move_cursor_right_within_current_line() {
     let mut editor = Editor::new(String::from("a\nHello"));
-    editor.cursor = Cursor::at(0, 1, 0);
+    editor.move_down();
 
     editor.move_right();
 
@@ -180,7 +183,9 @@ mod tests {
   #[test]
   fn move_cursor_right_respects_current_line_boundary() {
     let mut editor = Editor::new(String::from("Hello\nab"));
-    editor.cursor = Cursor::at(1, 1, 1);
+    editor.move_down();
+    editor.move_right();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
 
     editor.move_right();
 
@@ -190,7 +195,8 @@ mod tests {
   #[test]
   fn move_cursor_right_updates_preferred_column() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     editor.move_right();
 
@@ -207,7 +213,10 @@ mod tests {
   #[test]
   fn move_cursor_right_preserves_preferred_column_at_end_of_line() {
     let mut editor = Editor::new(String::from("Hello, Tagane!\nabc\n\nHello, Tagane!"));
-    editor.cursor = Cursor::at(2, 1, 7);
+    for _ in 0..7 {
+      editor.move_right();
+    }
+    editor.move_down();
 
     editor.move_right();
 
@@ -224,7 +233,9 @@ mod tests {
   #[test]
   fn move_cursor_left() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(3, 0, 3);
+    editor.move_right();
+    editor.move_right();
+    editor.move_right();
 
     editor.move_left();
 
@@ -235,7 +246,8 @@ mod tests {
   #[test]
   fn move_cursor_left_to_start_of_line() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(1, 0, 1);
+    editor.move_right();
+    assert_eq!(editor.cursor().x(), 1);
 
     editor.move_left();
 
@@ -245,7 +257,7 @@ mod tests {
   #[test]
   fn move_cursor_left_at_start_of_line() {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
-    editor.cursor = Cursor::at(0, 1, 0);
+    editor.move_down();
 
     editor.move_left();
 
@@ -255,7 +267,13 @@ mod tests {
   #[test]
   fn move_cursor_left_updates_preferred_column() {
     let mut editor = Editor::new(String::from("Hello, Tagane!\nabc"));
-    editor.cursor = Cursor::at(2, 1, 7);
+    for _ in 0..7 {
+      editor.move_right();
+    }
+    editor.move_down();
+    assert_eq!(editor.cursor().x(), 2);
+    assert_eq!(editor.cursor().y(), 1);
+    assert_eq!(editor.cursor().preferred_column(), 7);
 
     editor.move_left();
 
@@ -272,7 +290,10 @@ mod tests {
   #[test]
   fn move_cursor_left_preserves_preferred_column_at_start_of_line() {
     let mut editor = Editor::new(String::from("Hello, Tagane!\n\nHello, Tagane!"));
-    editor.cursor = Cursor::at(0, 1, 7);
+    for _ in 0..7 {
+      editor.move_right();
+    }
+    editor.move_down();
 
     editor.move_left();
 
@@ -289,7 +310,8 @@ mod tests {
   #[test]
   fn move_cursor_down() {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     editor.move_down();
 
@@ -307,7 +329,13 @@ mod tests {
   #[test]
   fn move_cursor_down_at_last_line() {
     let mut editor = Editor::new(String::from("Hello\nab"));
-    editor.cursor = Cursor::at(1, 1, 4);
+    for _ in 0..4 {
+      editor.move_right();
+    }
+    editor.move_down();
+    assert_eq!(editor.cursor().x(), 1);
+    assert_eq!(editor.cursor().y(), 1);
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_down();
 
@@ -324,7 +352,8 @@ mod tests {
   #[test]
   fn move_cursor_down_in_single_line_file() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     editor.move_down();
 
@@ -341,7 +370,6 @@ mod tests {
   #[test]
   fn move_cursor_down_in_empty_file() {
     let mut editor = Editor::new(String::from(""));
-    editor.cursor = Cursor::at(0, 0, 0);
 
     editor.move_down();
 
@@ -358,7 +386,9 @@ mod tests {
   #[test]
   fn move_cursor_down_to_shorter_line() {
     let mut editor = Editor::new(String::from("Hello\nab"));
-    editor.cursor = Cursor::at(4, 0, 4);
+    for _ in 0..4 {
+      editor.move_right();
+    }
 
     editor.move_down();
 
@@ -375,7 +405,9 @@ mod tests {
   #[test]
   fn move_cursor_down_to_empty_line() {
     let mut editor = Editor::new(String::from("Hello\n\nWorld"));
-    editor.cursor = Cursor::at(4, 0, 4);
+    for _ in 0..4 {
+      editor.move_right();
+    }
 
     editor.move_down();
 
@@ -392,7 +424,9 @@ mod tests {
   #[test]
   fn move_cursor_down_restores_preferred_column() {
     let mut editor = Editor::new(String::from("Hello\nab\n\nWorld"));
-    editor.cursor = Cursor::at(4, 0, 4);
+    for _ in 0..4 {
+      editor.move_right();
+    }
 
     editor.move_down();
     assert_eq!(
@@ -428,7 +462,10 @@ mod tests {
   #[test]
   fn move_cursor_up() {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
-    editor.cursor = Cursor::at(2, 1, 2);
+    editor.move_right();
+    editor.move_right();
+    editor.move_down();
+    assert_eq!(editor.cursor().y(), 1);
 
     editor.move_up();
 
@@ -446,7 +483,14 @@ mod tests {
   #[test]
   fn move_cursor_up_at_first_line() {
     let mut editor = Editor::new(String::from("ab\nHello"));
-    editor.cursor = Cursor::at(1, 0, 4);
+    editor.move_down();
+    for _ in 0..4 {
+      editor.move_right();
+    }
+    editor.move_up();
+    assert_eq!(editor.cursor().x(), 1);
+    assert_eq!(editor.cursor().y(), 0);
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_up();
 
@@ -463,7 +507,8 @@ mod tests {
   #[test]
   fn move_cursor_up_in_single_line_file() {
     let mut editor = Editor::new(String::from("Hello"));
-    editor.cursor = Cursor::at(2, 0, 2);
+    editor.move_right();
+    editor.move_right();
 
     editor.move_up();
 
@@ -480,7 +525,6 @@ mod tests {
   #[test]
   fn move_cursor_up_in_empty_file() {
     let mut editor = Editor::new(String::from(""));
-    editor.cursor = Cursor::at(0, 0, 0);
 
     editor.move_up();
 
@@ -497,7 +541,12 @@ mod tests {
   #[test]
   fn move_cursor_up_restores_preferred_column() {
     let mut editor = Editor::new(String::from("Hello\nab\n\nWorld"));
-    editor.cursor = Cursor::at(4, 3, 4);
+    editor.move_down();
+    editor.move_down();
+    editor.move_down();
+    for _ in 0..4 {
+      editor.move_right();
+    }
 
     editor.move_up();
     assert_eq!(
