@@ -14,7 +14,7 @@ impl Cursor {
   }
 
   #[cfg(test)]
-  pub(crate) fn at(x: usize, y: usize, preferred_column: usize) -> Self {
+  fn at(x: usize, y: usize, preferred_column: usize) -> Self {
     Self {
       x,
       y,
