@@ -193,41 +193,19 @@ mod tests {
   }
 
   #[test]
-  fn move_cursor_right_updates_preferred_column() {
-    let mut editor = Editor::new(String::from("Hello"));
-    editor.move_right();
-    editor.move_right();
-
-    editor.move_right();
-
-    assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (3, 0, 3)
-    );
-  }
-
-  #[test]
   fn move_cursor_right_preserves_preferred_column_at_end_of_line() {
-    let mut editor = Editor::new(String::from("Hello, Tagane!\nabc\n\nHello, Tagane!"));
-    for _ in 0..7 {
+    let mut editor = Editor::new(String::from("Hello\nabc\nWorld"));
+    for _ in 0..3 {
       editor.move_right();
     }
     editor.move_down();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
 
     editor.move_right();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
 
-    assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 1, 7)
-    );
+    editor.move_down();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (3, 2));
   }
 
   #[test]
@@ -266,45 +244,34 @@ mod tests {
 
   #[test]
   fn move_cursor_left_updates_preferred_column() {
-    let mut editor = Editor::new(String::from("Hello, Tagane!\nabc"));
-    for _ in 0..7 {
+    let mut editor = Editor::new(String::from("Hello\nabc\nWorld"));
+    for _ in 0..3 {
       editor.move_right();
     }
     editor.move_down();
-    assert_eq!(editor.cursor().x(), 2);
-    assert_eq!(editor.cursor().y(), 1);
-    assert_eq!(editor.cursor().preferred_column(), 7);
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
 
     editor.move_left();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
 
-    assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 1)
-    );
+    editor.move_down();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 2));
   }
 
   #[test]
   fn move_cursor_left_preserves_preferred_column_at_start_of_line() {
-    let mut editor = Editor::new(String::from("Hello, Tagane!\n\nHello, Tagane!"));
-    for _ in 0..7 {
+    let mut editor = Editor::new(String::from("Hello\n\nWorld"));
+    for _ in 0..3 {
       editor.move_right();
     }
     editor.move_down();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
 
     editor.move_left();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
 
-    assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 1, 7)
-    );
+    editor.move_down();
+    assert_eq!((editor.cursor().x(), editor.cursor().y()), (3, 2));
   }
 
   #[test]
