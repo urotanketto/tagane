@@ -124,7 +124,7 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
     write!(stdout, "{visible}")?;
   }
 
-  if let Some(position) = viewport.to_screen_position(editor.cursor().x(), editor.cursor().y()) {
+  if let Some(position) = viewport.to_screen_position(editor.cursor().position()) {
     queue!(
       stdout,
       terminal_cursor::MoveTo(position.x as u16, position.y as u16)
@@ -145,7 +145,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
   let (columns, rows) = terminal::size()?;
   let mut viewport = Viewport::new(usize::from(columns), usize::from(rows));
 
-  viewport.ensure_visible(editor.cursor().x(), editor.cursor().y());
+  viewport.ensure_visible(editor.cursor().position());
   render(&mut stdout, editor, &viewport)?;
 
   loop {
@@ -177,7 +177,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
       }
     }
 
-    viewport.ensure_visible(editor.cursor().x(), editor.cursor().y());
+    viewport.ensure_visible(editor.cursor().position());
     render(&mut stdout, editor, &viewport)?;
   }
 

@@ -1,3 +1,5 @@
+use crate::text_position::TextPosition;
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) struct ScreenPosition {
   pub(crate) x: usize,
@@ -34,11 +36,11 @@ impl Viewport {
     self.height = height;
   }
 
-  fn contains(&self, x: usize, y: usize) -> bool {
-    x >= self.offset_x
-      && y >= self.offset_y
-      && x - self.offset_x < self.width
-      && y - self.offset_y < self.height
+  fn contains(&self, position: TextPosition) -> bool {
+    position.column >= self.offset_x
+      && position.line >= self.offset_y
+      && position.column - self.offset_x < self.width
+      && position.line - self.offset_y < self.height
   }
 
   fn adjusted_offset(offset: usize, position: usize, size: usize) -> usize {
@@ -55,23 +57,23 @@ impl Viewport {
     }
   }
 
-  pub(crate) fn ensure_visible(&mut self, x: usize, y: usize) {
+  pub(crate) fn ensure_visible(&mut self, position: TextPosition) {
     if self.width == 0 || self.height == 0 {
       return;
     }
 
-    self.offset_x = Self::adjusted_offset(self.offset_x, x, self.width);
-    self.offset_y = Self::adjusted_offset(self.offset_y, y, self.height);
+    self.offset_x = Self::adjusted_offset(self.offset_x, position.column, self.width);
+    self.offset_y = Self::adjusted_offset(self.offset_y, position.line, self.height);
   }
 
-  pub(crate) fn to_screen_position(&self, x: usize, y: usize) -> Option<ScreenPosition> {
-    if !self.contains(x, y) {
+  pub(crate) fn to_screen_position(&self, position: TextPosition) -> Option<ScreenPosition> {
+    if !self.contains(position) {
       return None;
     }
 
     Some(ScreenPosition {
-      x: x - self.offset_x,
-      y: y - self.offset_y,
+      x: position.column - self.offset_x,
+      y: position.line - self.offset_y,
     })
   }
 }
@@ -79,6 +81,7 @@ impl Viewport {
 #[cfg(test)]
 mod tests {
   use super::{ScreenPosition, Viewport};
+  use crate::text_position::TextPosition;
 
   #[test]
   fn viewport_initial_state() {
@@ -109,9 +112,12 @@ mod tests {
   #[test]
   fn viewport_resize_preserves_offset() {
     let mut viewport = Viewport::new(5, 4);
-    viewport.ensure_visible(6, 4);
+    let position = TextPosition { line: 4, column: 6 };
+
+    viewport.ensure_visible(position);
 
     assert_eq!(viewport.offset(), (2, 1));
+    assert!(viewport.contains(position));
 
     viewport.resize(3, 2);
 
@@ -143,27 +149,27 @@ mod tests {
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    assert!(viewport.contains(4, 2));
-    assert!(viewport.contains(2, 1));
-    assert!(viewport.contains(6, 4));
-    assert!(!viewport.contains(1, 2));
-    assert!(!viewport.contains(7, 2));
-    assert!(!viewport.contains(4, 0));
-    assert!(!viewport.contains(4, 5));
+    assert!(viewport.contains(TextPosition { line: 2, column: 4 }));
+    assert!(viewport.contains(TextPosition { line: 1, column: 2 }));
+    assert!(viewport.contains(TextPosition { line: 4, column: 6 }));
+    assert!(!viewport.contains(TextPosition { line: 2, column: 1 }));
+    assert!(!viewport.contains(TextPosition { line: 2, column: 7 }));
+    assert!(!viewport.contains(TextPosition { line: 0, column: 4 }));
+    assert!(!viewport.contains(TextPosition { line: 5, column: 4 }));
   }
 
   #[test]
   fn viewport_contains_with_zero_width() {
     let viewport = Viewport::new(0, 4);
 
-    assert!(!viewport.contains(0, 2));
+    assert!(!viewport.contains(TextPosition { line: 2, column: 0 }));
   }
 
   #[test]
   fn viewport_contains_with_zero_height() {
     let viewport = Viewport::new(5, 0);
 
-    assert!(!viewport.contains(3, 0));
+    assert!(!viewport.contains(TextPosition { line: 0, column: 3 }));
   }
 
   #[test]
@@ -171,110 +177,121 @@ mod tests {
     let mut viewport = Viewport::new(5, 4);
     viewport.offset_x = usize::MAX - 2;
 
-    assert!(viewport.contains(usize::MAX, 0));
+    assert!(viewport.contains(TextPosition {
+      line: 0,
+      column: usize::MAX
+    }));
   }
 
   #[test]
   fn viewport_ensure_visible_preserves_offset_when_inside() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 2, column: 4 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(4, 2);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
-    assert!(viewport.contains(4, 2));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_scrolls_left() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 2, column: 1 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(1, 2);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (1, 1));
-    assert!(viewport.contains(1, 2));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_scrolls_right() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 2, column: 7 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(7, 2);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (3, 1));
-    assert!(viewport.contains(7, 2));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_scrolls_up() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 0, column: 4 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(4, 0);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 0));
-    assert!(viewport.contains(4, 0));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_scrolls_down() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 5, column: 4 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(4, 5);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 2));
-    assert!(viewport.contains(4, 5));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_scrolls_both_axes() {
     let mut viewport = Viewport::new(5, 4);
+    let position = TextPosition { line: 6, column: 8 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(8, 6);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (4, 3));
-    assert!(viewport.contains(8, 6));
+    assert!(viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_with_zero_width() {
     let mut viewport = Viewport::new(0, 4);
+    let position = TextPosition { line: 6, column: 8 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(8, 6);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
-    assert!(!viewport.contains(8, 6));
+    assert!(!viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (0, 4));
   }
 
   #[test]
   fn viewport_ensure_visible_with_zero_height() {
     let mut viewport = Viewport::new(5, 0);
+    let position = TextPosition { line: 6, column: 8 };
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    viewport.ensure_visible(8, 6);
+    viewport.ensure_visible(position);
 
     assert_eq!((viewport.offset_x, viewport.offset_y), (2, 1));
-    assert!(!viewport.contains(8, 6));
+    assert!(!viewport.contains(position));
     assert_eq!((viewport.width, viewport.height), (5, 0));
   }
 
@@ -285,15 +302,15 @@ mod tests {
     viewport.offset_y = 1;
 
     assert_eq!(
-      viewport.to_screen_position(4, 2),
+      viewport.to_screen_position(TextPosition { line: 2, column: 4 }),
       Some(ScreenPosition { x: 2, y: 1 })
     );
     assert_eq!(
-      viewport.to_screen_position(2, 1),
+      viewport.to_screen_position(TextPosition { line: 1, column: 2 }),
       Some(ScreenPosition { x: 0, y: 0 })
     );
     assert_eq!(
-      viewport.to_screen_position(6, 4),
+      viewport.to_screen_position(TextPosition { line: 4, column: 6 }),
       Some(ScreenPosition { x: 4, y: 3 })
     );
   }
@@ -304,23 +321,41 @@ mod tests {
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    assert_eq!(viewport.to_screen_position(1, 2), None);
-    assert_eq!(viewport.to_screen_position(7, 2), None);
-    assert_eq!(viewport.to_screen_position(4, 0), None);
-    assert_eq!(viewport.to_screen_position(4, 5), None);
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 2, column: 1 }),
+      None
+    );
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 2, column: 7 }),
+      None
+    );
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 0, column: 4 }),
+      None
+    );
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 5, column: 4 }),
+      None
+    );
   }
 
   #[test]
   fn viewport_to_screen_position_with_zero_width() {
     let viewport = Viewport::new(0, 4);
 
-    assert_eq!(viewport.to_screen_position(0, 2), None);
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 2, column: 0 }),
+      None
+    );
   }
 
   #[test]
   fn viewport_to_screen_position_with_zero_height() {
     let viewport = Viewport::new(5, 0);
 
-    assert_eq!(viewport.to_screen_position(3, 0), None);
+    assert_eq!(
+      viewport.to_screen_position(TextPosition { line: 0, column: 3 }),
+      None
+    );
   }
 }

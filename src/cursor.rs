@@ -25,6 +25,7 @@ impl Cursor {
     self.position
   }
 
+  #[cfg(test)]
   pub(crate) fn x(&self) -> usize {
     self.position().column
   }
