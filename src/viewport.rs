@@ -1,3 +1,9 @@
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct ScreenPosition {
+  pub(crate) x: usize,
+  pub(crate) y: usize,
+}
+
 pub(crate) struct Viewport {
   offset_x: usize,
   offset_y: usize,
@@ -58,18 +64,21 @@ impl Viewport {
     self.offset_y = Self::adjusted_offset(self.offset_y, y, self.height);
   }
 
-  pub(crate) fn to_screen_position(&self, x: usize, y: usize) -> Option<(usize, usize)> {
+  pub(crate) fn to_screen_position(&self, x: usize, y: usize) -> Option<ScreenPosition> {
     if !self.contains(x, y) {
       return None;
     }
 
-    Some((x - self.offset_x, y - self.offset_y))
+    Some(ScreenPosition {
+      x: x - self.offset_x,
+      y: y - self.offset_y,
+    })
   }
 }
 
 #[cfg(test)]
 mod tests {
-  use super::Viewport;
+  use super::{ScreenPosition, Viewport};
 
   #[test]
   fn viewport_initial_state() {
@@ -275,9 +284,18 @@ mod tests {
     viewport.offset_x = 2;
     viewport.offset_y = 1;
 
-    assert_eq!(viewport.to_screen_position(4, 2), Some((2, 1)));
-    assert_eq!(viewport.to_screen_position(2, 1), Some((0, 0)));
-    assert_eq!(viewport.to_screen_position(6, 4), Some((4, 3)));
+    assert_eq!(
+      viewport.to_screen_position(4, 2),
+      Some(ScreenPosition { x: 2, y: 1 })
+    );
+    assert_eq!(
+      viewport.to_screen_position(2, 1),
+      Some(ScreenPosition { x: 0, y: 0 })
+    );
+    assert_eq!(
+      viewport.to_screen_position(6, 4),
+      Some(ScreenPosition { x: 4, y: 3 })
+    );
   }
 
   #[test]

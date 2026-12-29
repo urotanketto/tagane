@@ -123,12 +123,10 @@ fn draw_frame(stdout: &mut io::Stdout, editor: &Editor, viewport: &Viewport) -> 
     write!(stdout, "{visible}")?;
   }
 
-  if let Some((screen_x, screen_y)) =
-    viewport.to_screen_position(editor.cursor().x(), editor.cursor().y())
-  {
+  if let Some(position) = viewport.to_screen_position(editor.cursor().x(), editor.cursor().y()) {
     queue!(
       stdout,
-      terminal_cursor::MoveTo(screen_x as u16, screen_y as u16)
+      terminal_cursor::MoveTo(position.x as u16, position.y as u16)
     )?;
   }
 
