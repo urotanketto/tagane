@@ -1,6 +1,7 @@
 mod buffer;
 mod cursor;
 mod editor;
+mod text_position;
 mod viewport;
 
 use crate::editor::Editor;

@@ -1,14 +1,14 @@
+use crate::text_position::TextPosition;
+
 pub(crate) struct Cursor {
-  x: usize,
-  y: usize,
+  position: TextPosition,
   preferred_column: usize,
 }
 
 impl Cursor {
   pub(crate) fn new() -> Self {
     Self {
-      x: 0,
-      y: 0,
+      position: TextPosition { line: 0, column: 0 },
       preferred_column: 0,
     }
   }
@@ -16,18 +16,21 @@ impl Cursor {
   #[cfg(test)]
   fn at(x: usize, y: usize, preferred_column: usize) -> Self {
     Self {
-      x,
-      y,
+      position: TextPosition { line: y, column: x },
       preferred_column,
     }
   }
 
+  pub(crate) fn position(&self) -> TextPosition {
+    self.position
+  }
+
   pub(crate) fn x(&self) -> usize {
-    self.x
+    self.position().column
   }
 
   pub(crate) fn y(&self) -> usize {
-    self.y
+    self.position().line
   }
 
   #[cfg(test)]
@@ -36,22 +39,22 @@ impl Cursor {
   }
 
   pub(crate) fn move_right(&mut self, max_x: usize) {
-    if self.x < max_x {
-      self.x += 1;
-      self.preferred_column = self.x;
+    if self.position.column < max_x {
+      self.position.column += 1;
+      self.preferred_column = self.position.column;
     }
   }
 
   pub(crate) fn move_left(&mut self) {
-    if self.x > 0 {
-      self.x -= 1;
-      self.preferred_column = self.x;
+    if self.position.column > 0 {
+      self.position.column -= 1;
+      self.preferred_column = self.position.column;
     }
   }
 
   pub(crate) fn move_to_line(&mut self, next_y: usize, max_x: usize) {
-    self.y = next_y;
-    self.x = self.preferred_column.min(max_x);
+    self.position.line = next_y;
+    self.position.column = self.preferred_column.min(max_x);
   }
 }
 
