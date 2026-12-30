@@ -87,14 +87,17 @@ impl Editor {
 #[cfg(test)]
 mod tests {
   use super::{Editor, Mode};
+  use crate::text_position::TextPosition;
 
   #[test]
   fn editor_initial_state() {
     let editor = Editor::new(String::from("Hello"));
 
     assert_eq!(editor.buffer().as_str(), "Hello");
-    assert_eq!(editor.cursor().x(), 0);
-    assert_eq!(editor.cursor().y(), 0);
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
+    );
     assert_eq!(editor.cursor().preferred_column(), 0);
     assert_eq!(editor.mode(), Mode::Normal);
   }
@@ -125,8 +128,10 @@ mod tests {
 
     editor.move_right();
 
-    assert_eq!(editor.cursor().x(), 1);
-    assert_eq!(editor.cursor().y(), 0);
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 1 }
+    );
     assert_eq!(editor.buffer().as_str(), "Hello");
   }
 
@@ -177,7 +182,10 @@ mod tests {
 
     editor.move_right();
 
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
+    );
   }
 
   #[test]
@@ -185,11 +193,17 @@ mod tests {
     let mut editor = Editor::new(String::from("Hello\nab"));
     editor.move_down();
     editor.move_right();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
+    );
 
     editor.move_right();
 
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
+    );
   }
 
   #[test]
@@ -199,13 +213,22 @@ mod tests {
       editor.move_right();
     }
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 2 }
+    );
 
     editor.move_right();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 2 }
+    );
 
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (3, 2));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 3 }
+    );
   }
 
   #[test]
@@ -217,7 +240,10 @@ mod tests {
 
     editor.move_left();
 
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 0));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 2 }
+    );
     assert_eq!(editor.buffer().as_str(), "Hello");
   }
 
@@ -229,7 +255,10 @@ mod tests {
 
     editor.move_left();
 
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 0));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
+    );
   }
 
   #[test]
@@ -239,7 +268,10 @@ mod tests {
 
     editor.move_left();
 
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
+    );
   }
 
   #[test]
@@ -249,13 +281,22 @@ mod tests {
       editor.move_right();
     }
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (2, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 2 }
+    );
 
     editor.move_left();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
+    );
 
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 2));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 1 }
+    );
   }
 
   #[test]
@@ -265,13 +306,22 @@ mod tests {
       editor.move_right();
     }
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
+    );
 
     editor.move_left();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
+    );
 
     editor.move_down();
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (3, 2));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 3 }
+    );
   }
 
   #[test]
@@ -283,13 +333,10 @@ mod tests {
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 1, 2)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 2 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 2);
     assert_eq!(editor.buffer().as_str(), "Hello\nWorld");
   }
 
@@ -300,20 +347,19 @@ mod tests {
       editor.move_right();
     }
     editor.move_down();
-    assert_eq!(editor.cursor().x(), 1);
-    assert_eq!(editor.cursor().y(), 1);
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
+    );
     assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 4)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
@@ -325,13 +371,10 @@ mod tests {
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 0, 2)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 2 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 2);
   }
 
   #[test]
@@ -341,13 +384,10 @@ mod tests {
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 0, 0)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 0);
   }
 
   #[test]
@@ -360,13 +400,10 @@ mod tests {
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 4)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
@@ -379,13 +416,10 @@ mod tests {
     editor.move_down();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 1, 4)
-    )
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
+    );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
@@ -397,33 +431,24 @@ mod tests {
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 4)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 2, 4)
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (4, 3, 4)
+      editor.cursor().position(),
+      TextPosition { line: 3, column: 4 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
@@ -437,13 +462,10 @@ mod tests {
     editor.move_up();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 0, 2)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 2 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 2);
     assert_eq!(editor.buffer().as_str(), "Hello\nWorld");
   }
 
@@ -455,20 +477,19 @@ mod tests {
       editor.move_right();
     }
     editor.move_up();
-    assert_eq!(editor.cursor().x(), 1);
-    assert_eq!(editor.cursor().y(), 0);
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 1 }
+    );
     assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_up();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 0, 4)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
@@ -480,13 +501,10 @@ mod tests {
     editor.move_up();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 0, 2)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 2 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 2);
   }
 
   #[test]
@@ -496,13 +514,10 @@ mod tests {
     editor.move_up();
 
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 0, 0)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 0);
   }
 
   #[test]
@@ -517,107 +532,77 @@ mod tests {
 
     editor.move_up();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 2, 4)
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_up();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 4)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
 
     editor.move_up();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (4, 0, 4)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 4 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 4);
   }
 
   #[test]
   fn cursor_movement_preserves_and_updates_preferred_column() {
     let mut editor = Editor::new(String::from("Hello\nab\nWorld"));
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 0, 0)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 0);
 
     editor.move_right();
     editor.move_right();
     editor.move_right();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (3, 0, 3)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 3 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 3);
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 3)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 3);
 
     editor.move_up();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (3, 0, 3)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 3 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 3);
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (1, 1, 3)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 1 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 3);
 
     editor.move_left();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 1, 0)
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 0);
 
     editor.move_down();
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (0, 2, 0)
+      editor.cursor().position(),
+      TextPosition { line: 2, column: 0 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 0);
   }
 }
