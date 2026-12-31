@@ -30,8 +30,8 @@ impl Cursor {
     self.preferred_column
   }
 
-  pub(crate) fn move_right(&mut self, max_x: usize) {
-    if self.position.column < max_x {
+  pub(crate) fn move_right(&mut self, max_column: usize) {
+    if self.position.column < max_column {
       self.position.column += 1;
       self.preferred_column = self.position.column;
     }
@@ -44,9 +44,9 @@ impl Cursor {
     }
   }
 
-  pub(crate) fn move_to_line(&mut self, next_y: usize, max_x: usize) {
-    self.position.line = next_y;
-    self.position.column = self.preferred_column.min(max_x);
+  pub(crate) fn move_to_line(&mut self, target_line: usize, max_column: usize) {
+    self.position.line = target_line;
+    self.position.column = self.preferred_column.min(max_column);
   }
 }
 

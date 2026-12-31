@@ -7,8 +7,8 @@ impl Buffer {
     Self { text }
   }
 
-  pub(crate) fn line_char_count(&self, y: usize) -> Option<usize> {
-    let line = self.text.lines().nth(y)?;
+  pub(crate) fn line_char_count(&self, line_index: usize) -> Option<usize> {
+    let line = self.text.lines().nth(line_index)?;
 
     Some(line.chars().count())
   }

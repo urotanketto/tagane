@@ -34,36 +34,36 @@ impl Editor {
     self.mode
   }
 
-  fn max_column(&self, y: usize) -> Option<usize> {
-    let count = self.buffer.line_char_count(y)?;
+  fn max_column(&self, line_index: usize) -> Option<usize> {
+    let count = self.buffer.line_char_count(line_index)?;
 
     Some(count.saturating_sub(1))
   }
 
   pub(crate) fn move_right(&mut self) {
-    let Some(max_x) = self.max_column(self.cursor.position().line) else {
+    let Some(max_column) = self.max_column(self.cursor.position().line) else {
       return;
     };
 
-    self.cursor.move_right(max_x);
+    self.cursor.move_right(max_column);
   }
 
   pub(crate) fn move_left(&mut self) {
     self.cursor.move_left();
   }
 
-  fn move_to_line(&mut self, next_y: usize) {
-    let Some(max_x) = self.max_column(next_y) else {
+  fn move_to_line(&mut self, target_line: usize) {
+    let Some(max_column) = self.max_column(target_line) else {
       return;
     };
 
-    self.cursor.move_to_line(next_y, max_x);
+    self.cursor.move_to_line(target_line, max_column);
   }
 
   pub(crate) fn move_down(&mut self) {
-    let next_y = self.cursor.position().line + 1;
+    let target_line = self.cursor.position().line + 1;
 
-    self.move_to_line(next_y);
+    self.move_to_line(target_line);
   }
 
   pub(crate) fn move_up(&mut self) {
@@ -71,8 +71,8 @@ impl Editor {
       return;
     }
 
-    let next_y = self.cursor.position().line - 1;
-    self.move_to_line(next_y);
+    let target_line = self.cursor.position().line - 1;
+    self.move_to_line(target_line);
   }
 
   pub(crate) fn enter_insert_mode(&mut self) {
