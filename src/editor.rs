@@ -41,7 +41,7 @@ impl Editor {
   }
 
   pub(crate) fn move_right(&mut self) {
-    let Some(max_x) = self.max_column(self.cursor.y()) else {
+    let Some(max_x) = self.max_column(self.cursor.position().line) else {
       return;
     };
 
@@ -61,17 +61,17 @@ impl Editor {
   }
 
   pub(crate) fn move_down(&mut self) {
-    let next_y = self.cursor.y() + 1;
+    let next_y = self.cursor.position().line + 1;
 
     self.move_to_line(next_y);
   }
 
   pub(crate) fn move_up(&mut self) {
-    if self.cursor.y() == 0 {
+    if self.cursor.position().line == 0 {
       return;
     }
 
-    let next_y = self.cursor.y() - 1;
+    let next_y = self.cursor.position().line - 1;
     self.move_to_line(next_y);
   }
 
@@ -141,11 +141,11 @@ mod tests {
     for _ in 0..4 {
       editor.move_right();
     }
-    assert_eq!(editor.cursor().x(), 4);
+    assert_eq!(editor.cursor().position().column, 4);
 
     editor.move_right();
 
-    assert_eq!(editor.cursor().x(), 4);
+    assert_eq!(editor.cursor().position().column, 4);
   }
 
   #[test]
@@ -154,7 +154,7 @@ mod tests {
 
     editor.move_right();
 
-    assert_eq!(editor.cursor().x(), 0);
+    assert_eq!(editor.cursor().position().column, 0);
   }
 
   #[test]
@@ -163,7 +163,7 @@ mod tests {
 
     editor.move_right();
 
-    assert_eq!(editor.cursor().x(), 0);
+    assert_eq!(editor.cursor().position().column, 0);
   }
 
   #[test]
@@ -172,7 +172,7 @@ mod tests {
 
     editor.move_right();
 
-    assert_eq!(editor.cursor().x(), 0);
+    assert_eq!(editor.cursor().position().column, 0);
   }
 
   #[test]
@@ -251,7 +251,7 @@ mod tests {
   fn move_cursor_left_to_start_of_line() {
     let mut editor = Editor::new(String::from("Hello"));
     editor.move_right();
-    assert_eq!(editor.cursor().x(), 1);
+    assert_eq!(editor.cursor().position().column, 1);
 
     editor.move_left();
 
@@ -457,7 +457,7 @@ mod tests {
     editor.move_right();
     editor.move_right();
     editor.move_down();
-    assert_eq!(editor.cursor().y(), 1);
+    assert_eq!(editor.cursor().position().line, 1);
 
     editor.move_up();
 

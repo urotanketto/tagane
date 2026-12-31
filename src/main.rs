@@ -212,6 +212,7 @@ fn main() {
 #[cfg(test)]
 mod tests {
   use super::{Command, Editor, Mode, execute_command, insert_command, normal_command};
+  use crate::text_position::TextPosition;
   use crossterm::event::KeyCode;
   use std::ops::ControlFlow;
 
@@ -285,7 +286,10 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveRight);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 0));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 1 }
+    );
   }
 
   #[test]
@@ -297,7 +301,10 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveLeft);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (1, 0));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 1 }
+    );
   }
 
   #[test]
@@ -308,7 +315,10 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveUp);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 0));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 0 }
+    );
   }
 
   #[test]
@@ -318,7 +328,10 @@ mod tests {
     let result = execute_command(&mut editor, Command::MoveDown);
 
     assert_eq!(result, ControlFlow::Continue(()));
-    assert_eq!((editor.cursor().x(), editor.cursor().y()), (0, 1));
+    assert_eq!(
+      editor.cursor().position(),
+      TextPosition { line: 1, column: 0 }
+    );
   }
 
   #[test]
@@ -352,13 +365,10 @@ mod tests {
 
     assert_eq!(result, ControlFlow::Break(()));
     assert_eq!(
-      (
-        editor.cursor().x(),
-        editor.cursor().y(),
-        editor.cursor().preferred_column()
-      ),
-      (2, 0, 2)
+      editor.cursor().position(),
+      TextPosition { line: 0, column: 2 }
     );
+    assert_eq!(editor.cursor().preferred_column(), 2);
     assert_eq!(editor.buffer().as_str(), "Hello");
     assert_eq!(editor.mode(), Mode::Normal);
   }

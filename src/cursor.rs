@@ -26,15 +26,6 @@ impl Cursor {
   }
 
   #[cfg(test)]
-  pub(crate) fn x(&self) -> usize {
-    self.position().column
-  }
-
-  pub(crate) fn y(&self) -> usize {
-    self.position().line
-  }
-
-  #[cfg(test)]
   pub(crate) fn preferred_column(&self) -> usize {
     self.preferred_column
   }
@@ -62,13 +53,13 @@ impl Cursor {
 #[cfg(test)]
 mod tests {
   use super::Cursor;
+  use crate::text_position::TextPosition;
 
   #[test]
   fn cursor_initial_state() {
     let cursor = Cursor::new();
 
-    assert_eq!(cursor.x(), 0);
-    assert_eq!(cursor.y(), 0);
+    assert_eq!(cursor.position(), TextPosition { line: 0, column: 0 });
     assert_eq!(cursor.preferred_column(), 0);
   }
 
@@ -78,8 +69,7 @@ mod tests {
 
     cursor.move_right(3);
 
-    assert_eq!(cursor.x(), 3);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 3 });
     assert_eq!(cursor.preferred_column(), 3);
   }
 
@@ -89,8 +79,7 @@ mod tests {
 
     cursor.move_right(2);
 
-    assert_eq!(cursor.x(), 2);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 2 });
     assert_eq!(cursor.preferred_column(), 7);
   }
 
@@ -100,8 +89,7 @@ mod tests {
 
     cursor.move_left();
 
-    assert_eq!(cursor.x(), 1);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 1 });
     assert_eq!(cursor.preferred_column(), 1);
   }
 
@@ -111,8 +99,7 @@ mod tests {
 
     cursor.move_left();
 
-    assert_eq!(cursor.x(), 0);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 0 });
     assert_eq!(cursor.preferred_column(), 7);
   }
 
@@ -122,8 +109,7 @@ mod tests {
 
     cursor.move_to_line(1, 5);
 
-    assert_eq!(cursor.x(), 3);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 3 });
     assert_eq!(cursor.preferred_column(), 3);
   }
 
@@ -133,8 +119,7 @@ mod tests {
 
     cursor.move_to_line(1, 1);
 
-    assert_eq!(cursor.x(), 1);
-    assert_eq!(cursor.y(), 1);
+    assert_eq!(cursor.position(), TextPosition { line: 1, column: 1 });
     assert_eq!(cursor.preferred_column(), 4);
   }
 
@@ -144,8 +129,7 @@ mod tests {
 
     cursor.move_to_line(2, 6);
 
-    assert_eq!(cursor.x(), 4);
-    assert_eq!(cursor.y(), 2);
+    assert_eq!(cursor.position(), TextPosition { line: 2, column: 4 });
     assert_eq!(cursor.preferred_column(), 4);
   }
 }
