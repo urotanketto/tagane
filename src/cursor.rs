@@ -14,9 +14,9 @@ impl Cursor {
   }
 
   #[cfg(test)]
-  fn at(x: usize, y: usize, preferred_column: usize) -> Self {
+  fn at(position: TextPosition, preferred_column: usize) -> Self {
     Self {
-      position: TextPosition { line: y, column: x },
+      position,
       preferred_column,
     }
   }
@@ -65,7 +65,7 @@ mod tests {
 
   #[test]
   fn move_right_updates_position_and_preferred_column() {
-    let mut cursor = Cursor::at(2, 1, 2);
+    let mut cursor = Cursor::at(TextPosition { line: 1, column: 2 }, 2);
 
     cursor.move_right(3);
 
@@ -75,7 +75,7 @@ mod tests {
 
   #[test]
   fn move_right_preserves_state_at_max_column() {
-    let mut cursor = Cursor::at(2, 1, 7);
+    let mut cursor = Cursor::at(TextPosition { line: 1, column: 2 }, 7);
 
     cursor.move_right(2);
 
@@ -85,7 +85,7 @@ mod tests {
 
   #[test]
   fn move_left_updates_position_and_preferred_column() {
-    let mut cursor = Cursor::at(2, 1, 7);
+    let mut cursor = Cursor::at(TextPosition { line: 1, column: 2 }, 7);
 
     cursor.move_left();
 
@@ -95,7 +95,7 @@ mod tests {
 
   #[test]
   fn move_left_preserves_state_at_start_of_line() {
-    let mut cursor = Cursor::at(0, 1, 7);
+    let mut cursor = Cursor::at(TextPosition { line: 1, column: 0 }, 7);
 
     cursor.move_left();
 
@@ -105,7 +105,7 @@ mod tests {
 
   #[test]
   fn move_to_line_preserves_preferred_column() {
-    let mut cursor = Cursor::at(3, 0, 3);
+    let mut cursor = Cursor::at(TextPosition { line: 0, column: 3 }, 3);
 
     cursor.move_to_line(1, 5);
 
@@ -115,7 +115,7 @@ mod tests {
 
   #[test]
   fn move_to_line_clamps_to_max_column() {
-    let mut cursor = Cursor::at(4, 0, 4);
+    let mut cursor = Cursor::at(TextPosition { line: 0, column: 4 }, 4);
 
     cursor.move_to_line(1, 1);
 
@@ -125,7 +125,7 @@ mod tests {
 
   #[test]
   fn move_to_line_restores_preferred_column() {
-    let mut cursor = Cursor::at(1, 1, 4);
+    let mut cursor = Cursor::at(TextPosition { line: 1, column: 1 }, 4);
 
     cursor.move_to_line(2, 6);
 
