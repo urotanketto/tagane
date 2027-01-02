@@ -3,6 +3,10 @@ use crate::editor::Mode;
 use crossterm::event;
 
 pub(crate) fn command_for_key(mode: Mode, key: event::KeyEvent) -> Option<Command> {
+  if key.is_release() {
+    return None;
+  }
+
   match mode {
     Mode::Normal => normal_command(key.code),
     Mode::Insert => insert_command(key.code),
@@ -34,7 +38,7 @@ mod tests {
   use super::{command_for_key, insert_command, normal_command};
   use crate::command::{Command, EditorCommand};
   use crate::editor::Mode;
-  use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
+  use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
 
   #[test]
   fn command_for_key_maps_q_to_quit_in_normal_mode() {
@@ -50,6 +54,48 @@ mod tests {
     assert_eq!(
       command_for_key(Mode::Insert, key),
       Some(Command::Editor(EditorCommand::InsertChar('q')))
+    );
+  }
+
+  #[test]
+  fn command_for_key_ignores_release_in_normal_mode() {
+    let key = KeyEvent::new_with_kind(
+      KeyCode::Char('l'),
+      KeyModifiers::NONE,
+      KeyEventKind::Release,
+    );
+
+    assert_eq!(command_for_key(Mode::Normal, key), None);
+  }
+
+  #[test]
+  fn command_for_key_ignores_release_in_insert_mode() {
+    let key = KeyEvent::new_with_kind(
+      KeyCode::Char('i'),
+      KeyModifiers::NONE,
+      KeyEventKind::Release,
+    );
+
+    assert_eq!(command_for_key(Mode::Insert, key), None);
+  }
+
+  #[test]
+  fn command_for_key_accepts_repeat_in_normal_mode() {
+    let key = KeyEvent::new_with_kind(KeyCode::Char('l'), KeyModifiers::NONE, KeyEventKind::Repeat);
+
+    assert_eq!(
+      command_for_key(Mode::Normal, key),
+      Some(Command::Editor(EditorCommand::MoveRight))
+    );
+  }
+
+  #[test]
+  fn command_for_key_accepts_repeat_in_insert_mode() {
+    let key = KeyEvent::new_with_kind(KeyCode::Char('i'), KeyModifiers::NONE, KeyEventKind::Repeat);
+
+    assert_eq!(
+      command_for_key(Mode::Insert, key),
+      Some(Command::Editor(EditorCommand::InsertChar('i')))
     );
   }
 
