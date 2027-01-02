@@ -1,5 +1,7 @@
 # Tagane
 
+[![CI](https://github.com/urotanketto/tagane/actions/workflows/ci.yml/badge.svg?branch=main&event=push)](https://github.com/urotanketto/tagane/actions/workflows/ci.yml)
+
 *Shape code with precision.*
 
 Tagane is a minimal, extensible, Vim-inspired modal text editor written in Rust.
