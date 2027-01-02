@@ -1,4 +1,5 @@
 use crate::buffer::Buffer;
+use crate::command::EditorCommand;
 use crate::cursor::Cursor;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -32,6 +33,18 @@ impl Editor {
 
   pub(crate) fn mode(&self) -> Mode {
     self.mode
+  }
+
+  pub(crate) fn execute(&mut self, command: EditorCommand) {
+    match command {
+      EditorCommand::MoveLeft => self.move_left(),
+      EditorCommand::MoveRight => self.move_right(),
+      EditorCommand::MoveUp => self.move_up(),
+      EditorCommand::MoveDown => self.move_down(),
+      EditorCommand::EnterInsertMode => self.enter_insert_mode(),
+      EditorCommand::EnterNormalMode => self.enter_normal_mode(),
+      EditorCommand::InsertChar(_) => {}
+    }
   }
 
   fn max_column(&self, line_index: usize) -> Option<usize> {

@@ -79,19 +79,9 @@ fn insert_command(key: event::KeyCode) -> Option<Command> {
 }
 
 fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
-  let editor_command = match command {
-    Command::Editor(command) => command,
+  match command {
+    Command::Editor(command) => editor.execute(command),
     Command::Quit => return ControlFlow::Break(()),
-  };
-
-  match editor_command {
-    EditorCommand::MoveLeft => editor.move_left(),
-    EditorCommand::MoveRight => editor.move_right(),
-    EditorCommand::MoveUp => editor.move_up(),
-    EditorCommand::MoveDown => editor.move_down(),
-    EditorCommand::EnterInsertMode => editor.enter_insert_mode(),
-    EditorCommand::EnterNormalMode => editor.enter_normal_mode(),
-    EditorCommand::InsertChar(_) => {}
   }
 
   ControlFlow::Continue(())
