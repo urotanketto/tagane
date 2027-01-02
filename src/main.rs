@@ -61,6 +61,13 @@ enum Command {
   Quit,
 }
 
+fn command_for_key(mode: Mode, key: event::KeyEvent) -> Option<Command> {
+  match mode {
+    Mode::Normal => normal_command(key.code),
+    Mode::Insert => insert_command(key.code),
+  }
+}
+
 fn normal_command(key: event::KeyCode) -> Option<Command> {
   match key {
     event::KeyCode::Char('h') => Some(Command::MoveLeft),
@@ -153,12 +160,7 @@ fn run(editor: &mut Editor) -> io::Result<()> {
 
     match input {
       event::Event::Key(key) => {
-        let command = match editor.mode() {
-          Mode::Normal => normal_command(key.code),
-          Mode::Insert => insert_command(key.code),
-        };
-
-        let Some(command) = command else {
+        let Some(command) = command_for_key(editor.mode(), key) else {
           continue;
         };
 
@@ -211,10 +213,29 @@ fn main() {
 
 #[cfg(test)]
 mod tests {
-  use super::{Command, Editor, Mode, execute_command, insert_command, normal_command};
+  use super::{
+    Command, Editor, Mode, command_for_key, execute_command, insert_command, normal_command,
+  };
   use crate::text_position::TextPosition;
-  use crossterm::event::KeyCode;
+  use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
   use std::ops::ControlFlow;
+
+  #[test]
+  fn command_for_key_maps_q_to_quit_in_normal_mode() {
+    let key = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE);
+
+    assert_eq!(command_for_key(Mode::Normal, key), Some(Command::Quit));
+  }
+
+  #[test]
+  fn command_for_key_maps_q_to_insert_char_in_insert_mode() {
+    let key = KeyEvent::new(KeyCode::Char('q'), KeyModifiers::NONE);
+
+    assert_eq!(
+      command_for_key(Mode::Insert, key),
+      Some(Command::InsertChar('q'))
+    );
+  }
 
   #[test]
   fn normal_command_maps_movement_keys() {
