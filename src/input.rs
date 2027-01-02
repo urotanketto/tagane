@@ -2,14 +2,31 @@ use crate::command::{Command, EditorCommand};
 use crate::editor::Mode;
 use crossterm::event;
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+struct KeyCombination {
+  code: event::KeyCode,
+  modifiers: event::KeyModifiers,
+}
+
+impl From<event::KeyEvent> for KeyCombination {
+  fn from(key: event::KeyEvent) -> Self {
+    Self {
+      code: key.code,
+      modifiers: key.modifiers,
+    }
+  }
+}
+
 pub(crate) fn command_for_key(mode: Mode, key: event::KeyEvent) -> Option<Command> {
   if key.is_release() {
     return None;
   }
 
+  let combination = KeyCombination::from(key);
+
   match mode {
-    Mode::Normal => normal_command(key.code),
-    Mode::Insert => insert_command(key.code),
+    Mode::Normal => normal_command(combination.code),
+    Mode::Insert => insert_command(combination.code),
   }
 }
 
@@ -35,10 +52,43 @@ fn insert_command(key: event::KeyCode) -> Option<Command> {
 
 #[cfg(test)]
 mod tests {
-  use super::{command_for_key, insert_command, normal_command};
+  use super::{KeyCombination, command_for_key, insert_command, normal_command};
   use crate::command::{Command, EditorCommand};
   use crate::editor::Mode;
   use crossterm::event::{KeyCode, KeyEvent, KeyEventKind, KeyModifiers};
+
+  #[test]
+  fn key_combination_preserves_code_and_modifiers() {
+    let key = KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL);
+
+    let combination = KeyCombination::from(key);
+
+    assert_eq!(
+      combination,
+      KeyCombination {
+        code: KeyCode::Char('p'),
+        modifiers: KeyModifiers::CONTROL,
+      }
+    );
+  }
+
+  #[test]
+  fn key_combination_distinguishes_modifiers() {
+    let plain = KeyEvent::new(KeyCode::Char('p'), KeyModifiers::NONE);
+    let control = KeyEvent::new(KeyCode::Char('p'), KeyModifiers::CONTROL);
+
+    assert_ne!(KeyCombination::from(plain), KeyCombination::from(control));
+  }
+
+  #[test]
+  fn key_combination_treats_press_and_repeat_equally() {
+    let press =
+      KeyEvent::new_with_kind(KeyCode::Char('l'), KeyModifiers::NONE, KeyEventKind::Press);
+    let repeat =
+      KeyEvent::new_with_kind(KeyCode::Char('l'), KeyModifiers::NONE, KeyEventKind::Repeat);
+
+    assert_eq!(KeyCombination::from(press), KeyCombination::from(repeat));
+  }
 
   #[test]
   fn command_for_key_maps_q_to_quit_in_normal_mode() {
