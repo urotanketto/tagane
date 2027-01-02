@@ -1,5 +1,11 @@
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub(crate) enum Command {
+  Editor(EditorCommand),
+  Quit,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum EditorCommand {
   MoveLeft,
   MoveRight,
   MoveUp,
@@ -7,5 +13,4 @@ pub(crate) enum Command {
   EnterInsertMode,
   EnterNormalMode,
   InsertChar(char),
-  Quit,
 }

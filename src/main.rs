@@ -5,7 +5,7 @@ mod editor;
 mod text_position;
 mod viewport;
 
-use crate::command::Command;
+use crate::command::{Command, EditorCommand};
 use crate::editor::Editor;
 use crate::editor::Mode;
 use crate::viewport::Viewport;
@@ -60,11 +60,11 @@ fn command_for_key(mode: Mode, key: event::KeyEvent) -> Option<Command> {
 
 fn normal_command(key: event::KeyCode) -> Option<Command> {
   match key {
-    event::KeyCode::Char('h') => Some(Command::MoveLeft),
-    event::KeyCode::Char('j') => Some(Command::MoveDown),
-    event::KeyCode::Char('k') => Some(Command::MoveUp),
-    event::KeyCode::Char('l') => Some(Command::MoveRight),
-    event::KeyCode::Char('i') => Some(Command::EnterInsertMode),
+    event::KeyCode::Char('h') => Some(Command::Editor(EditorCommand::MoveLeft)),
+    event::KeyCode::Char('j') => Some(Command::Editor(EditorCommand::MoveDown)),
+    event::KeyCode::Char('k') => Some(Command::Editor(EditorCommand::MoveUp)),
+    event::KeyCode::Char('l') => Some(Command::Editor(EditorCommand::MoveRight)),
+    event::KeyCode::Char('i') => Some(Command::Editor(EditorCommand::EnterInsertMode)),
     event::KeyCode::Char('q') => Some(Command::Quit),
     _ => None,
   }
@@ -72,23 +72,28 @@ fn normal_command(key: event::KeyCode) -> Option<Command> {
 
 fn insert_command(key: event::KeyCode) -> Option<Command> {
   match key {
-    event::KeyCode::Esc => Some(Command::EnterNormalMode),
-    event::KeyCode::Char(c) => Some(Command::InsertChar(c)),
+    event::KeyCode::Esc => Some(Command::Editor(EditorCommand::EnterNormalMode)),
+    event::KeyCode::Char(c) => Some(Command::Editor(EditorCommand::InsertChar(c))),
     _ => None,
   }
 }
 
 fn execute_command(editor: &mut Editor, command: Command) -> ControlFlow<()> {
-  match command {
+  let editor_command = match command {
+    Command::Editor(command) => command,
     Command::Quit => return ControlFlow::Break(()),
-    Command::MoveLeft => editor.move_left(),
-    Command::MoveRight => editor.move_right(),
-    Command::MoveUp => editor.move_up(),
-    Command::MoveDown => editor.move_down(),
-    Command::EnterInsertMode => editor.enter_insert_mode(),
-    Command::EnterNormalMode => editor.enter_normal_mode(),
-    Command::InsertChar(_) => {}
   };
+
+  match editor_command {
+    EditorCommand::MoveLeft => editor.move_left(),
+    EditorCommand::MoveRight => editor.move_right(),
+    EditorCommand::MoveUp => editor.move_up(),
+    EditorCommand::MoveDown => editor.move_down(),
+    EditorCommand::EnterInsertMode => editor.enter_insert_mode(),
+    EditorCommand::EnterNormalMode => editor.enter_normal_mode(),
+    EditorCommand::InsertChar(_) => {}
+  }
+
   ControlFlow::Continue(())
 }
 
@@ -204,7 +209,8 @@ fn main() {
 #[cfg(test)]
 mod tests {
   use super::{
-    Command, Editor, Mode, command_for_key, execute_command, insert_command, normal_command,
+    Command, Editor, EditorCommand, Mode, command_for_key, execute_command, insert_command,
+    normal_command,
   };
   use crate::text_position::TextPosition;
   use crossterm::event::{KeyCode, KeyEvent, KeyModifiers};
@@ -223,23 +229,35 @@ mod tests {
 
     assert_eq!(
       command_for_key(Mode::Insert, key),
-      Some(Command::InsertChar('q'))
+      Some(Command::Editor(EditorCommand::InsertChar('q')))
     );
   }
 
   #[test]
   fn normal_command_maps_movement_keys() {
-    assert_eq!(normal_command(KeyCode::Char('h')), Some(Command::MoveLeft));
-    assert_eq!(normal_command(KeyCode::Char('j')), Some(Command::MoveDown));
-    assert_eq!(normal_command(KeyCode::Char('k')), Some(Command::MoveUp));
-    assert_eq!(normal_command(KeyCode::Char('l')), Some(Command::MoveRight));
+    assert_eq!(
+      normal_command(KeyCode::Char('h')),
+      Some(Command::Editor(EditorCommand::MoveLeft))
+    );
+    assert_eq!(
+      normal_command(KeyCode::Char('j')),
+      Some(Command::Editor(EditorCommand::MoveDown))
+    );
+    assert_eq!(
+      normal_command(KeyCode::Char('k')),
+      Some(Command::Editor(EditorCommand::MoveUp))
+    );
+    assert_eq!(
+      normal_command(KeyCode::Char('l')),
+      Some(Command::Editor(EditorCommand::MoveRight))
+    );
   }
 
   #[test]
   fn normal_command_maps_i_to_enter_insert_mode() {
     assert_eq!(
       normal_command(KeyCode::Char('i')),
-      Some(Command::EnterInsertMode)
+      Some(Command::Editor(EditorCommand::EnterInsertMode))
     );
   }
 
@@ -260,7 +278,10 @@ mod tests {
 
   #[test]
   fn insert_command_maps_escape_to_enter_normal_mode() {
-    assert_eq!(insert_command(KeyCode::Esc), Some(Command::EnterNormalMode));
+    assert_eq!(
+      insert_command(KeyCode::Esc),
+      Some(Command::Editor(EditorCommand::EnterNormalMode))
+    );
   }
 
   #[test]
@@ -268,7 +289,7 @@ mod tests {
     for c in ['a', 'A', '1', ' ', '鑽'] {
       assert_eq!(
         insert_command(KeyCode::Char(c)),
-        Some(Command::InsertChar(c))
+        Some(Command::Editor(EditorCommand::InsertChar(c)))
       );
     }
   }
@@ -278,7 +299,7 @@ mod tests {
     for c in ['h', 'j', 'k', 'l', 'i', 'q'] {
       assert_eq!(
         insert_command(KeyCode::Char(c)),
-        Some(Command::InsertChar(c))
+        Some(Command::Editor(EditorCommand::InsertChar(c)))
       );
     }
   }
@@ -294,7 +315,7 @@ mod tests {
   fn execute_command_moves_cursor_right() {
     let mut editor = Editor::new(String::from("Hello"));
 
-    let result = execute_command(&mut editor, Command::MoveRight);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::MoveRight));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(
@@ -309,7 +330,7 @@ mod tests {
     editor.move_right();
     editor.move_right();
 
-    let result = execute_command(&mut editor, Command::MoveLeft);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::MoveLeft));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(
@@ -323,7 +344,7 @@ mod tests {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
     editor.move_down();
 
-    let result = execute_command(&mut editor, Command::MoveUp);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::MoveUp));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(
@@ -336,7 +357,7 @@ mod tests {
   fn execute_command_moves_cursor_down() {
     let mut editor = Editor::new(String::from("Hello\nWorld"));
 
-    let result = execute_command(&mut editor, Command::MoveDown);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::MoveDown));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(
@@ -349,7 +370,7 @@ mod tests {
   fn execute_command_enters_insert_mode() {
     let mut editor = Editor::new(String::from("Hello"));
 
-    let result = execute_command(&mut editor, Command::EnterInsertMode);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::EnterInsertMode));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(editor.mode(), Mode::Insert);
@@ -360,7 +381,7 @@ mod tests {
     let mut editor = Editor::new(String::from("Hello"));
     editor.enter_insert_mode();
 
-    let result = execute_command(&mut editor, Command::EnterNormalMode);
+    let result = execute_command(&mut editor, Command::Editor(EditorCommand::EnterNormalMode));
 
     assert_eq!(result, ControlFlow::Continue(()));
     assert_eq!(editor.mode(), Mode::Normal);
