@@ -1,9 +1,11 @@
 mod buffer;
+mod command;
 mod cursor;
 mod editor;
 mod text_position;
 mod viewport;
 
+use crate::command::Command;
 use crate::editor::Editor;
 use crate::editor::Mode;
 use crate::viewport::Viewport;
@@ -47,18 +49,6 @@ impl Drop for AlternateScreenGuard {
   fn drop(&mut self) {
     let _ = execute!(io::stdout(), terminal::LeaveAlternateScreen);
   }
-}
-
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
-enum Command {
-  MoveLeft,
-  MoveRight,
-  MoveUp,
-  MoveDown,
-  EnterInsertMode,
-  EnterNormalMode,
-  InsertChar(char),
-  Quit,
 }
 
 fn command_for_key(mode: Mode, key: event::KeyEvent) -> Option<Command> {
